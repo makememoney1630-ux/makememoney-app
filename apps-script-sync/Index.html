@@ -1268,45 +1268,37 @@ function purchaseData(form)  { return getFormData(form); }
 function addPurchaseRow() {
   const container = document.getElementById('purchaseItems');
 
-  // ย่อรายการเดิมทั้งหมดก่อนเพิ่มรายการใหม่
   container.querySelectorAll('.purchase-row').forEach(row => {
     setPurchaseRowExpanded(row, false);
   });
 
   const row = document.createElement('div');
   row.className = 'purchase-row';
-  row.style.cssText =
-    'border:1px solid #ddd;border-radius:10px;' +
-    'padding:12px;margin-bottom:12px;background:white;';
 
   const rowNumber = container.querySelectorAll('.purchase-row').length + 1;
 
-  // ส่วนหัวรายการแบบย่อ
   const header = document.createElement('div');
   header.style.cssText =
-    'display:flex;align-items:center;justify-content:space-between;' +
-    'gap:8px;';
+    'display:flex;align-items:center;gap:8px;';
 
-  const summaryButton = document.createElement('button');
-  summaryButton.type = 'button';
-  summaryButton.style.cssText =
-    'flex:1;text-align:left;background:#f3f4f6;color:#222;' +
-    'padding:10px;border-radius:8px;min-width:0;';
+  const summaryButton = document.createElement('div');
+  summaryButton.style.cssText = 'flex:1;min-width:0;';
 
   const summary = document.createElement('div');
   summary.className = 'purchase-summary';
-  summary.style.cssText =
-    'font-size:13px;line-height:1.6;white-space:normal;';
+
+  const edit = document.createElement('button');
+  edit.type = 'button';
+  edit.className = 'purchase-edit-btn';
+  edit.textContent = '✏️ แก้ไข';
 
   const remove = document.createElement('button');
   remove.type = 'button';
+  remove.className = 'purchase-delete-btn';
   remove.textContent = 'ลบ';
-  remove.style.cssText =
-    'background:#dc3545;color:white;padding:9px 12px;';
 
   const details = document.createElement('div');
-  details.className = 'purchase-details';
-  details.style.cssText = 'margin-top:12px;';
+  details.className = 'purchase-details purchase-collapsed';
 
   const createField = (label, element) => {
     const field = document.createElement('div');
@@ -1369,10 +1361,14 @@ function addPurchaseRow() {
 
   function updateSummary() {
     const selected = material.options[material.selectedIndex];
-    const name = material.value ? selected.textContent : 'ยังไม่ได้เลือกวัตถุดิบ';
+    const name = material.value
+      ? selected.textContent
+      : 'ยังไม่ได้เลือกวัตถุดิบ';
+
     const q = quantity.value || '-';
     const p = price.value || '-';
     const shop = vendor.value.trim() || 'ไม่ระบุร้านค้า';
+
     const sum = money(
       Math.round(
         ((Number(quantity.value) || 0) *
@@ -1381,6 +1377,7 @@ function addPurchaseRow() {
     );
 
     summary.innerHTML = '';
+
     const title = document.createElement('strong');
     title.textContent = rowNumber + '. ' + name;
 
@@ -1395,20 +1392,14 @@ function addPurchaseRow() {
     summary.appendChild(line);
   }
 
-  function setExpanded(expanded) {
-    setPurchaseRowExpanded(row, expanded);
-  }
+  edit.onclick = () => {
+    container.querySelectorAll('.purchase-row').forEach(other => {
+      if (other !== row) {
+        setPurchaseRowExpanded(other, false);
+      }
+    });
 
-  summaryButton.onclick = () => {
-    const opening = details.style.display === 'none';
-
-    if (opening) {
-      container.querySelectorAll('.purchase-row').forEach(other => {
-        if (other !== row) setPurchaseRowExpanded(other, false);
-      });
-    }
-
-    setExpanded(opening);
+    setPurchaseRowExpanded(row, true);
   };
 
   remove.onclick = () => {
@@ -1437,9 +1428,10 @@ function addPurchaseRow() {
   details.appendChild(createField('ร้านค้า/ผู้ขาย', vendor));
   details.appendChild(createField('หมายเหตุ', note));
 
-  header.appendChild(summaryButton);
-  header.appendChild(remove);
   summaryButton.appendChild(summary);
+  header.appendChild(summaryButton);
+  header.appendChild(edit);
+  header.appendChild(remove);
 
   row.appendChild(header);
   row.appendChild(details);
@@ -1447,18 +1439,31 @@ function addPurchaseRow() {
   container.appendChild(row);
 
   updateSummary();
-  setExpanded(true);
+  setPurchaseRowExpanded(row, true);
   updatePurchaseGrandTotal();
 }
 
 
-// เปิดหรือย่อรายละเอียดรายการซื้อ
+// เปิดหรือย่อรายละเอียดพร้อม Animation
 function setPurchaseRowExpanded(row, expanded) {
   const details = row.querySelector('.purchase-details');
   if (!details) return;
 
-  details.style.display = expanded ? 'block' : 'none';
+  if (expanded) {
+    details.classList.remove('purchase-collapsed');
+    details.classList.add('purchase-opening');
+
+    requestAnimationFrame(() => {
+      details.classList.remove('purchase-opening');
+      details.classList.add('purchase-open');
+    });
+  } else {
+    details.classList.remove('purchase-opening');
+    details.classList.remove('purchase-open');
+    details.classList.add('purchase-collapsed');
+  }
 }
+
 
 
 function updatePurchaseGrandTotal() {
