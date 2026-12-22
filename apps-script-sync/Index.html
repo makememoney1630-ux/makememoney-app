@@ -908,19 +908,19 @@
     }
 
 
+
     /* ===== การ์ดประวัติซื้อวัตถุดิบ ===== */
 
     #purchaseHistory .item {
-      display: flex;
-      flex-direction: column;
+      display: block;
       background: linear-gradient(145deg,#fff,#fffaf6);
       border: 1px solid #eadfd5;
       border-radius: 16px;
-      padding: 12px 13px;
-      margin-bottom: 10px;
-      box-shadow: 0 4px 14px rgba(55,38,24,.05);
+      padding: 13px;
+      margin-bottom: 13px;
+      box-shadow: 0 4px 14px rgba(55,38,24,.06);
       font-size: 13px;
-      line-height: 1.6;
+      line-height: 1.7;
       color: #382d25;
     }
 
@@ -934,18 +934,21 @@
     #purchaseHistory .purchase-history-details {
       flex: 1;
       min-width: 0;
+      color: #382d25;
+      font-size: 13px;
+      line-height: 1.7;
     }
 
     #purchaseHistory .purchase-history-details > div {
-      margin-bottom: 3px;
+      margin-bottom: 2px;
       overflow-wrap: anywhere;
     }
 
     #purchaseHistory .purchase-history-details > div:first-child {
-      font-size: 15px;
-      font-weight: 750;
+      font-size: 14px;
+      font-weight: 700;
       color: #d85e32;
-      margin-bottom: 6px;
+      margin-bottom: 4px;
     }
 
     #purchaseHistory .purchase-history-side {
@@ -957,8 +960,8 @@
     }
 
     #purchaseHistory .purchase-history-total {
-      font-size: 15px;
-      font-weight: 750;
+      font-size: 14px;
+      font-weight: 700;
       color: #d85e32;
       white-space: nowrap;
     }
@@ -967,7 +970,14 @@
       display: flex;
       justify-content: flex-end;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
+    }
+
+    /* ใช้ขนาดปุ่มมาตรฐานเดิม */
+    #purchaseHistory .history-actions .purchase-edit-btn,
+    #purchaseHistory .history-actions .purchase-delete-btn {
+      font-family: inherit;
+      cursor: pointer;
     }
 
     #purchaseHistory .item input,
@@ -991,9 +1001,10 @@
       }
 
       #purchaseHistory .purchase-history-total {
-        font-size: 14px;
+        font-size: 13px;
       }
     }
+
 
 
   </style>
