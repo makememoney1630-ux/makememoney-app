@@ -2111,59 +2111,41 @@ function deleteTodayExpense(rowNumber) {
 
 function getTodayStockHistory() {
   const sh = checkHeaders('stock', [
-    'วันที่ตรวจนับ',
-    'วัตถุดิบ',
-    'ยอดยกมา',
-    'ซื้อเข้าระหว่างรอบ',
-    'คงเหลือจริง',
-    'ใช้ไป/ส่วนต่าง',
-    'หน่วย',
-    'ต้นทุนอ้างอิง/หน่วย',
-    'ต้นทุนใช้ไป',
-    'สถานะ',
-    'เวลาบันทึก'
+    'วันที่ตรวจนับ', 'วัตถุดิบ', 'ยอดยกมา', 'ซื้อเข้าระหว่างรอบ',
+    'คงเหลือจริง', 'ใช้ไป/ส่วนต่าง', 'หน่วย',
+    'ต้นทุนอ้างอิง/หน่วย', 'ต้นทุนใช้ไป', 'สถานะ', 'เวลาบันทึก'
   ]);
-
   const timezone = Session.getScriptTimeZone();
-
-  const today = Utilities.formatDate(
-    new Date(),
-    timezone,
-    'yyyy-MM-dd'
-  );
-
+  const today = Utilities.formatDate(new Date(), timezone, 'yyyy-MM-dd');
   const lastRow = sh.getLastRow();
-
   if (lastRow < CONFIG.DATA_START_ROW) return [];
 
   const values = sh.getRange(
-    CONFIG.DATA_START_ROW,
-    1,
-    lastRow - CONFIG.DATA_START_ROW + 1,
-    11
+    CONFIG.DATA_START_ROW, 1,
+    lastRow - CONFIG.DATA_START_ROW + 1, 11
   ).getValues();
 
   const result = [];
-
   values.forEach((row, index) => {
-    if (!row[0]) return;
-
-    const parsedDate = row[0] instanceof Date
-      ? row[0]
-      : parseDate(row[0]);
-
-    if (!parsedDate || isNaN(parsedDate.getTime())) return;
-
-    const dateKey = Utilities.formatDate(
-      parsedDate,
-      timezone,
-      'yyyy-MM-dd'
-    );
-
+    if (!row[0] || !row[1]) return;
+    const date = row[0] instanceof Date ? row[0] : parseDate(row[0]);
+    if (!date || isNaN(date.getTime())) return;
+    const dateKey = Utilities.formatDate(date, timezone, 'yyyy-MM-dd');
     if (dateKey !== today) return;
+
+    const recordedAt = row[10];
+    let batchId = '';
+    if (recordedAt instanceof Date && !isNaN(recordedAt.getTime())) {
+      batchId = String(recordedAt.getTime());
+    } else if (recordedAt) {
+      const parsed = new Date(recordedAt);
+      batchId = !isNaN(parsed.getTime()) ? String(parsed.getTime()) : String(recordedAt);
+    }
+    if (!batchId) batchId = 'old-' + (CONFIG.DATA_START_ROW + index);
 
     result.push({
       row: CONFIG.DATA_START_ROW + index,
+      batchId: batchId,
       date: dateKey,
       material: String(row[1] || ''),
       opening: Number(row[2]) || 0,
@@ -2176,7 +2158,6 @@ function getTodayStockHistory() {
       status: String(row[9] || '')
     });
   });
-
   return result.reverse();
 }
 
@@ -2778,6 +2759,148 @@ function saveStockBatch(data) {
       count: prepared.length,
       message: 'บันทึกผลตรวจสต๊อก ' + prepared.length + ' รายการสำเร็จ'
     };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+
+
+// ตรวจสอบว่าชุดตรวจสต๊อกยังไม่มีรายการเคลื่อนไหวภายหลัง
+function getStockBatchContext(batchId) {
+  const sh = checkHeaders('stock', [
+    'วันที่ตรวจนับ', 'วัตถุดิบ', 'ยอดยกมา', 'ซื้อเข้าระหว่างรอบ',
+    'คงเหลือจริง', 'ใช้ไป/ส่วนต่าง', 'หน่วย',
+    'ต้นทุนอ้างอิง/หน่วย', 'ต้นทุนใช้ไป', 'สถานะ', 'เวลาบันทึก'
+  ]);
+  const last = sh.getLastRow();
+  if (last < CONFIG.DATA_START_ROW) throw new Error('ไม่พบชุดตรวจสต๊อกนี้');
+
+  const rows = sh.getRange(
+    CONFIG.DATA_START_ROW, 1,
+    last - CONFIG.DATA_START_ROW + 1, 11
+  ).getValues();
+
+  const targetId = String(batchId || '');
+  const batchRows = [];
+  rows.forEach((r, i) => {
+    if (!(r[0] instanceof Date) || !r[1]) return;
+    let id = '';
+    if (r[10] instanceof Date) id = String(r[10].getTime());
+    else if (r[10]) {
+      const parsed = new Date(r[10]);
+      id = !isNaN(parsed.getTime()) ? String(parsed.getTime()) : String(r[10]);
+    }
+    if (!id) id = 'old-' + (CONFIG.DATA_START_ROW + i);
+    if (id === targetId) {
+      batchRows.push({ row: CONFIG.DATA_START_ROW + i, values: r });
+    }
+  });
+  if (!batchRows.length) throw new Error('ไม่พบชุดตรวจสต๊อกนี้');
+
+  const batchDate = batchRows[0].values[0];
+  const timezone = Session.getScriptTimeZone();
+  const today = Utilities.formatDate(new Date(), timezone, 'yyyy-MM-dd');
+  const dateKey = Utilities.formatDate(batchDate, timezone, 'yyyy-MM-dd');
+  if (dateKey !== today) throw new Error('จัดการได้เฉพาะประวัติการตรวจสต๊อกของวันนี้');
+
+  const batchKey = stockEventKey(batchDate, batchRows[0].values[10]);
+  const batchRowSet = new Set(batchRows.map(x => x.row));
+  const materialNames = new Set(batchRows.map(x => String(x.values[1]).trim().toLowerCase()));
+
+  rows.forEach((r, i) => {
+    if (!(r[0] instanceof Date) || !r[1]) return;
+    const rowNumber = CONFIG.DATA_START_ROW + i;
+    const name = String(r[1]).trim().toLowerCase();
+    if (!materialNames.has(name) || batchRowSet.has(rowNumber)) return;
+    if (stockEventKey(r[0], r[10]) > batchKey) {
+      throw new Error('ไม่สามารถแก้ไขหรือลบชุดนี้ได้ เพราะวัตถุดิบ ' + r[1] + ' มีผลตรวจสต๊อกครั้งถัดไปแล้ว');
+    }
+  });
+
+  const purchaseSheet = checkHeaders('purchases', [
+    'วันที่', 'วัตถุดิบ', 'จำนวนซื้อ', 'หน่วย', 'ราคาต่อหน่วย',
+    'ยอดซื้อรวม', 'ร้านค้า/ผู้ขาย', 'หมายเหตุ', 'เวลาบันทึก'
+  ]);
+  const purchaseLast = purchaseSheet.getLastRow();
+  if (purchaseLast >= CONFIG.DATA_START_ROW) {
+    const purchases = purchaseSheet.getRange(
+      CONFIG.DATA_START_ROW, 1,
+      purchaseLast - CONFIG.DATA_START_ROW + 1, 9
+    ).getValues();
+    purchases.forEach(p => {
+      if (!(p[0] instanceof Date)) return;
+      const name = String(p[1] || '').trim().toLowerCase();
+      if (!materialNames.has(name)) return;
+      if (stockEventKey(p[0], p[8]) > batchKey) {
+        throw new Error('ไม่สามารถแก้ไขหรือลบชุดนี้ได้ เพราะมีรายการซื้อวัตถุดิบ ' + p[1] + ' ภายหลังการตรวจสต๊อก');
+      }
+    });
+  }
+  return { sheet: sh, batchRows: batchRows, batchKey: batchKey };
+}
+
+function updateStockBatch(batchId, items) {
+  if (!Array.isArray(items) || !items.length) throw new Error('ไม่พบรายการที่ต้องการแก้ไข');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const context = getStockBatchContext(batchId);
+    const expectedRows = new Set(context.batchRows.map(x => x.row));
+    const submittedRows = new Set();
+    const prepared = items.map((item, index) => {
+      const row = Number(item.row);
+      if (!Number.isInteger(row) || !expectedRows.has(row) || submittedRows.has(row)) {
+        throw new Error('ข้อมูลรายการแก้ไขไม่ถูกต้อง');
+      }
+      submittedRows.add(row);
+      const current = context.batchRows.find(x => x.row === row).values;
+      const actual = amount(item.actual, 'ยอดนับจริงของ ' + current[1], true);
+      const expected = (Number(current[2]) || 0) + (Number(current[3]) || 0);
+      const used = expected - actual;
+      const material = findInventory(current[1]);
+      if (!material) throw new Error('ไม่พบวัตถุดิบในทะเบียน: ' + current[1]);
+      const status = actual <= material.minimum ? 'ต่ำกว่าขั้นต่ำ' : 'ปกติ';
+      return { row: row, values: [
+        Number(current[2]) || 0, Number(current[3]) || 0, actual, used,
+        material.unit, material.cost, used * material.cost, status
+      ]};
+    });
+    if (submittedRows.size !== expectedRows.size) {
+      throw new Error('กรุณาแก้ไขข้อมูลของทั้งชุด ไม่สามารถบันทึกเพียงบางรายการได้');
+    }
+    prepared.forEach(x => context.sheet.getRange(x.row, 3, 1, 8).setValues([x.values]));
+    SpreadsheetApp.flush();
+    return { success: true, message: 'แก้ไขชุดตรวจสต๊อกเรียบร้อยแล้ว' };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function deleteStockBatch(batchId) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const context = getStockBatchContext(batchId);
+    context.batchRows.forEach(x => context.sheet.getRange(x.row, 1, 1, 11).clearContent());
+    SpreadsheetApp.flush();
+    return { success: true, count: context.batchRows.length };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function deleteStockBatchItem(batchId, rowNumber) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const context = getStockBatchContext(batchId);
+    const row = Number(rowNumber);
+    const target = context.batchRows.find(x => x.row === row);
+    if (!target) throw new Error('ไม่พบรายการนี้ในชุดตรวจสต๊อก');
+    context.sheet.getRange(row, 1, 1, 11).clearContent();
+    SpreadsheetApp.flush();
+    return { success: true };
   } finally {
     lock.releaseLock();
   }
