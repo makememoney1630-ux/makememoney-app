@@ -2168,6 +2168,15 @@ function submitForm(event, fn, dataFn) {
         });
       }
 
+      if (fn === 'savePurchaseBatch') {
+        openAppModal({
+          title: 'บันทึกสำเร็จ',
+          message: 'บันทึกซื้อวัตถุดิบเรียบร้อยแล้ว',
+          icon: '✓',
+          confirmText: 'ตกลง'
+        });
+      }
+
       form.reset();
 
       if (fn === 'saveInventory') {
