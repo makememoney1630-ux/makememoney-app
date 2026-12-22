@@ -1268,7 +1268,111 @@
       }
     }
 
-  </style>
+  
+
+    /* ===== Bulk Stock Check ===== */
+    .stock-check-summary {
+      margin: 10px 0 12px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: #f7f3ef;
+      color: #75685d;
+      font-size: 12px;
+    }
+
+    .stock-check-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .stock-check-card {
+      min-width: 0;
+      padding: 11px;
+      border: 1px solid #e8ddd3;
+      border-radius: 13px;
+      background: #fff;
+      box-shadow: 0 3px 10px rgba(55,38,24,.04);
+    }
+
+    .stock-check-card.is-match { background: #f0f8ef; border-color: #d6e9d2; }
+    .stock-check-card.is-short { background: #fff0ef; border-color: #f3d0cc; }
+    .stock-check-card.is-over { background: #fff8e8; border-color: #f1e0b7; }
+    .stock-check-card.is-unchecked { background: #fff; }
+
+    .stock-check-name {
+      min-height: 34px;
+      margin-bottom: 7px;
+      color: #382d25;
+      font-size: 13px;
+      font-weight: 750;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+
+    .stock-check-system {
+      margin-bottom: 8px;
+      color: #776b61;
+      font-size: 11px;
+      line-height: 1.5;
+    }
+
+    .stock-check-card input {
+      display: block;
+      width: 100%;
+      box-sizing: border-box;
+      min-width: 0;
+      margin: 4px 0 7px;
+      padding: 7px 8px;
+      border: 1px solid #ded3c9;
+      border-radius: 8px;
+      background: rgba(255,255,255,.9);
+      color: #382d25;
+      font: inherit;
+      font-size: 13px;
+    }
+
+    .stock-check-card .stock-check-label {
+      display: block;
+      color: #75685d;
+      font-size: 10px;
+      font-weight: 650;
+    }
+
+    .stock-check-diff {
+      min-height: 17px;
+      margin-top: 5px;
+      text-align: right;
+      font-size: 11px;
+      font-weight: 750;
+      color: #6f665f;
+    }
+
+    .stock-check-diff.short { color: #cf4740; }
+    .stock-check-diff.over { color: #39834a; }
+    .stock-check-diff.match { color: #477c43; }
+
+    .stock-check-first-note {
+      margin: 2px 0 6px;
+      color: #96908a;
+      font-size: 10px;
+      line-height: 1.4;
+    }
+
+    .stock-check-blocked {
+      color: #c34840;
+      font-size: 10px;
+      line-height: 1.4;
+    }
+
+    @media (max-width: 340px) {
+      .stock-check-grid { gap: 7px; }
+      .stock-check-card { padding: 8px; }
+      .stock-check-name { font-size: 12px; }
+    }
+
+</style>
 </head>
 
 <body>
@@ -1536,45 +1640,36 @@
     <h2>ตรวจนับสต็อกวัตถุดิบ</h2>
 
     <p class="hint">
-      กรอกยอดคงเหลือจริง ระบบจะคำนวณยอดใช้ไปจากยอดยกมาและยอดซื้อ
-      (ซื้อวันเดียวกับวันที่นับ จะถูกนับรวมในรอบนั้น)
+      กรอกจำนวนที่นับได้จริง ระบบจะแสดงผลต่างจากยอดในระบบทันที
     </p>
 
-    <form id="stockForm" onsubmit="submitForm(event,'saveStock',stockData)">
-      <div class="field">
-        <label>วันที่ตรวจนับ</label>
-        <input type="date" name="date" required
-          onchange="updateStockInfo()">
+    <div class="field">
+      <label for="stockCheckDate">วันที่ตรวจนับ</label>
+      <input type="date" id="stockCheckDate" onchange="loadStockCheckData()">
+    </div>
+
+    <div class="field">
+      <label for="stockSearch">ค้นหาวัตถุดิบ</label>
+      <input type="search" id="stockSearch" placeholder="พิมพ์ชื่อวัตถุดิบ..." oninput="filterStockCheckItems()">
+    </div>
+
+    <div id="stockCheckSummary" class="stock-check-summary">
+      กำลังโหลดรายการวัตถุดิบ...
+    </div>
+
+    <div id="stockCheckGrid" class="stock-check-grid"></div>
+
+    <button type="button" id="saveStockBatchButton" class="save" onclick="confirmSaveStockBatch()">
+      บันทึกผลการตรวจสต๊อก
+    </button>
+    <div id="stockCheckMessage" class="message"></div>
+
+    <div class="inventory-list">
+      <h2>ประวัติการตรวจสต๊อก</h2>
+      <div id="stockHistory">
+        <p class="hint">กำลังโหลดรายการ...</p>
       </div>
-
-      <div class="field">
-        <label>วัตถุดิบ</label>
-        <select name="material" id="t_material" onchange="updateStockInfo()" required></select>
-        <div id="stockInfo" class="hint" style="margin-top:7px"></div>
-      </div>
-
-      <div class="field" id="openingField" hidden>
-        <label>ยอดยกมา (เฉพาะครั้งแรก)</label>
-        <input type="number" name="opening" id="t_opening"
-          min="0" step="0.01" inputmode="decimal" value="0">
-      </div>
-
-      <div class="field">
-        <label>คงเหลือจริง</label>
-        <input type="number" name="remaining" min="0" step="0.01" inputmode="decimal" required>
-      </div>
-
-      <button class="save" type="submit">บันทึกตรวจนับ</button>
-      <div class="message"></div>
-
-      <div class="inventory-list">
-        <h2>ประวัติตรวจนับสต็อกวันนี้</h2>
-        <div id="stockHistory">
-          <p class="hint">กำลังโหลดรายการ...</p>
-        </div>
-      </div>
-
-    </form>
+    </div>
   </section>
 
 
@@ -2291,6 +2386,340 @@ function cancelInventoryEdit() {
 // ถามเซิร์ฟเวอร์ว่าวัตถุดิบที่เลือกเคยตรวจนับหรือยัง
 
 
+
+
+// ========================================
+// หน้าตรวจสต๊อกหลายรายการ
+// ========================================
+let stockCheckItems = [];
+let stockCheckLoading = false;
+
+function loadStockCheckData() {
+  const dateInput = document.getElementById('stockCheckDate');
+  const grid = document.getElementById('stockCheckGrid');
+  const summary = document.getElementById('stockCheckSummary');
+  if (!dateInput || !grid || !summary || !dateInput.value) return;
+
+  stockCheckLoading = true;
+  grid.textContent = 'กำลังโหลดข้อมูลสต๊อก...';
+  summary.textContent = 'กำลังคำนวณยอดในระบบ';
+
+  google.script.run
+    .withSuccessHandler(items => {
+      stockCheckItems = (items || []).map(item => ({
+        ...item,
+        remainingInput: '',
+        openingInput: item.hasPrevious ? String(item.opening) : ''
+      }));
+      stockCheckLoading = false;
+      renderStockCheckItems();
+    })
+    .withFailureHandler(error => {
+      stockCheckLoading = false;
+      grid.textContent = 'โหลดข้อมูลไม่สำเร็จ: ' + (error.message || String(error));
+      summary.textContent = 'ไม่สามารถโหลดข้อมูลสต๊อกได้';
+    })
+    .getStockCheckData(dateInput.value);
+}
+
+function filterStockCheckItems() {
+  renderStockCheckItems();
+}
+
+function getStockCheckDifference(item) {
+  if (item.remainingInput === '') return null;
+  const actual = Number(item.remainingInput);
+  if (!Number.isFinite(actual) || actual < 0) return null;
+
+  let expected = item.systemStock;
+  if (!item.hasPrevious) {
+    if (item.openingInput === '') return null;
+    const opening = Number(item.openingInput);
+    if (!Number.isFinite(opening) || opening < 0) return null;
+    expected = opening + Number(item.purchased || 0);
+  }
+  return actual - Number(expected || 0);
+}
+
+function renderStockCheckItems() {
+  const grid = document.getElementById('stockCheckGrid');
+  const summary = document.getElementById('stockCheckSummary');
+  const search = document.getElementById('stockSearch');
+  if (!grid || !summary) return;
+
+  const query = String(search ? search.value : '').trim().toLowerCase();
+  const visibleItems = stockCheckItems.filter(item =>
+    item.material.toLowerCase().includes(query)
+  );
+
+  grid.innerHTML = '';
+  if (!stockCheckItems.length) {
+    grid.textContent = 'ยังไม่มีวัตถุดิบในทะเบียน';
+    summary.textContent = 'ไม่พบรายการวัตถุดิบ';
+    return;
+  }
+  if (!visibleItems.length) {
+    grid.textContent = 'ไม่พบวัตถุดิบที่ค้นหา';
+  }
+
+  visibleItems.forEach(item => {
+    const card = document.createElement('div');
+    card.className = 'stock-check-card';
+
+    const name = document.createElement('div');
+    name.className = 'stock-check-name';
+    name.textContent = item.material;
+    card.appendChild(name);
+
+    const system = document.createElement('div');
+    system.className = 'stock-check-system';
+    if (item.hasPrevious) {
+      system.textContent = 'ยอดในระบบ ' +
+        Number(item.systemStock || 0).toLocaleString('th-TH') + ' ' + item.unit +
+        ' (นับล่าสุด ' + item.previousDate + ')';
+    } else {
+      system.textContent = 'ยอดซื้อสะสม ' +
+        Number(item.purchased || 0).toLocaleString('th-TH') + ' ' + item.unit;
+      const firstNote = document.createElement('div');
+      firstNote.className = 'stock-check-first-note';
+      firstNote.textContent = 'ยังไม่เคยตรวจสต๊อก · กรอกยอดยกมาก่อนเริ่มใช้ระบบ';
+      card.appendChild(firstNote);
+
+      const openingLabel = document.createElement('label');
+      openingLabel.className = 'stock-check-label';
+      openingLabel.textContent = 'ยอดยกมาเดิม (' + item.unit + ')';
+      const openingInput = document.createElement('input');
+      openingInput.type = 'number';
+      openingInput.min = '0';
+      openingInput.step = '0.01';
+      openingInput.inputMode = 'decimal';
+      openingInput.placeholder = 'ยอดก่อนเริ่มระบบ';
+      openingInput.value = item.openingInput;
+      openingInput.addEventListener('input', () => {
+        item.openingInput = openingInput.value;
+        updateStockCheckCardState(card, item);
+      });
+      openingLabel.appendChild(openingInput);
+      card.appendChild(openingLabel);
+    }
+    card.appendChild(system);
+
+    const actualLabel = document.createElement('label');
+    actualLabel.className = 'stock-check-label';
+    actualLabel.textContent = 'นับได้จริง (' + item.unit + ')';
+    const actualInput = document.createElement('input');
+    actualInput.type = 'number';
+    actualInput.min = '0';
+    actualInput.step = '0.01';
+    actualInput.inputMode = 'decimal';
+    actualInput.placeholder = 'กรอกจำนวน';
+    actualInput.value = item.remainingInput;
+    actualInput.addEventListener('input', () => {
+      item.remainingInput = actualInput.value;
+      updateStockCheckCardState(card, item);
+      updateStockCheckSummary();
+    });
+    actualLabel.appendChild(actualInput);
+    card.appendChild(actualLabel);
+
+    const diff = document.createElement('div');
+    diff.className = 'stock-check-diff';
+    diff.textContent = 'ผลต่าง: -';
+    card.appendChild(diff);
+
+    if (item.alreadyChecked) {
+      const blocked = document.createElement('div');
+      blocked.className = 'stock-check-blocked';
+      blocked.textContent = 'รายการนี้ตรวจแล้วในวันที่เลือก';
+      card.appendChild(blocked);
+      actualInput.disabled = true;
+      if (!item.hasPrevious) {
+        const openingField = actualLabel.previousElementSibling;
+        if (openingField) openingField.querySelector('input').disabled = true;
+      }
+    } else if (item.blockedByLaterRecord) {
+      const blocked = document.createElement('div');
+      blocked.className = 'stock-check-blocked';
+      blocked.textContent = 'มีผลตรวจวันที่ใหม่กว่า ไม่สามารถตรวจย้อนหลังได้';
+      card.appendChild(blocked);
+      actualInput.disabled = true;
+    }
+
+    grid.appendChild(card);
+    updateStockCheckCardState(card, item);
+  });
+
+  updateStockCheckSummary();
+}
+
+function updateStockCheckCardState(card, item) {
+  const diffElement = card.querySelector('.stock-check-diff');
+  card.classList.remove('is-match', 'is-short', 'is-over', 'is-unchecked');
+  diffElement.className = 'stock-check-diff';
+
+  const diff = getStockCheckDifference(item);
+  if (diff === null) {
+    card.classList.add('is-unchecked');
+    diffElement.textContent = 'ผลต่าง: -';
+    return;
+  }
+
+  if (Math.abs(diff) < 0.0000001) {
+    card.classList.add('is-match');
+    diffElement.classList.add('match');
+    diffElement.textContent = 'ตรงกับระบบ 0';
+  } else if (diff < 0) {
+    card.classList.add('is-short');
+    diffElement.classList.add('short');
+    diffElement.textContent = 'ขาด ' + diff.toLocaleString('th-TH');
+  } else {
+    card.classList.add('is-over');
+    diffElement.classList.add('over');
+    diffElement.textContent = 'เกิน +' + diff.toLocaleString('th-TH');
+  }
+}
+
+function updateStockCheckSummary() {
+  const summary = document.getElementById('stockCheckSummary');
+  if (!summary) return;
+
+  const counted = stockCheckItems.filter(item =>
+    item.remainingInput !== '' &&
+    !item.alreadyChecked &&
+    !item.blockedByLaterRecord &&
+    getStockCheckDifference(item) !== null
+  );
+  const shortCount = counted.filter(item => getStockCheckDifference(item) < -0.0000001).length;
+  const overCount = counted.filter(item => getStockCheckDifference(item) > 0.0000001).length;
+  const matchCount = counted.length - shortCount - overCount;
+
+  summary.textContent =
+    'กรอกแล้ว ' + counted.length + ' / ' + stockCheckItems.length +
+    ' รายการ · ขาด ' + shortCount +
+    ' · เกิน ' + overCount +
+    ' · ตรงกับระบบ ' + matchCount;
+}
+
+function confirmSaveStockBatch() {
+  if (stockCheckLoading) return;
+
+  const items = stockCheckItems.filter(item =>
+    item.remainingInput !== '' &&
+    !item.alreadyChecked &&
+    !item.blockedByLaterRecord
+  );
+
+  if (!items.length) {
+    openAppModal({
+      title: 'ยังไม่มีรายการตรวจ',
+      message: 'กรุณากรอกยอดนับจริงอย่างน้อย 1 รายการ',
+      icon: '!',
+      confirmText: 'ตกลง'
+    });
+    return;
+  }
+
+  const incompleteFirst = items.find(item =>
+    !item.hasPrevious && item.openingInput === ''
+  );
+  if (incompleteFirst) {
+    openAppModal({
+      title: 'ข้อมูลยังไม่ครบ',
+      message: 'กรุณากรอกยอดยกมาเดิมของ ' + incompleteFirst.material + ' ก่อนบันทึก',
+      icon: '!',
+      confirmText: 'ตกลง'
+    });
+    return;
+  }
+
+  const invalid = items.find(item =>
+    !Number.isFinite(Number(item.remainingInput)) || Number(item.remainingInput) < 0
+  );
+  if (invalid) {
+    openAppModal({
+      title: 'จำนวนไม่ถูกต้อง',
+      message: 'กรุณาตรวจสอบยอดนับจริงของ ' + invalid.material,
+      icon: '!',
+      confirmText: 'ตกลง'
+    });
+    return;
+  }
+
+  const counted = items.map(item => ({
+    ...item,
+    difference: getStockCheckDifference(item)
+  }));
+  const shortCount = counted.filter(item => item.difference < -0.0000001).length;
+  const overCount = counted.filter(item => item.difference > 0.0000001).length;
+  const matchCount = counted.length - shortCount - overCount;
+
+  openAppModal({
+    title: 'ยืนยันการตรวจสต๊อก',
+    message:
+      'ตรวจทั้งหมด ' + counted.length + ' รายการ\n' +
+      'ของขาด ' + shortCount + ' รายการ\n' +
+      'ของเกิน ' + overCount + ' รายการ\n' +
+      'ตรงกับระบบ ' + matchCount + ' รายการ\n\n' +
+      'ยืนยันบันทึกและปรับปรุงยอดสต๊อกหรือไม่?',
+    icon: '?',
+    confirmText: 'ยืนยันบันทึก',
+    cancelText: 'ยกเลิก',
+    showCancel: true,
+    onConfirm: saveStockBatchNow
+  });
+}
+
+function saveStockBatchNow() {
+  const button = document.getElementById('saveStockBatchButton');
+  const message = document.getElementById('stockCheckMessage');
+  const date = document.getElementById('stockCheckDate').value;
+  const items = stockCheckItems.filter(item =>
+    item.remainingInput !== '' &&
+    !item.alreadyChecked &&
+    !item.blockedByLaterRecord
+  ).map(item => ({
+    material: item.code,
+    remaining: item.remainingInput,
+    opening: item.openingInput
+  }));
+
+  button.disabled = true;
+  button.textContent = 'กำลังบันทึก...';
+
+  google.script.run
+    .withSuccessHandler(() => {
+      button.disabled = false;
+      button.textContent = 'บันทึกผลการตรวจสต๊อก';
+      message.className = 'message ok';
+      message.textContent = 'บันทึกผลการตรวจสต๊อกเรียบร้อยแล้ว';
+
+      openAppModal({
+        title: 'บันทึกสำเร็จ',
+        message: 'ตรวจสต๊อกและปรับปรุงยอดเรียบร้อยแล้ว',
+        icon: '✓',
+        confirmText: 'ตกลง'
+      });
+
+      loadStockCheckData();
+      loadStockHistory();
+      loadData(false);
+      loadDashboard();
+    })
+    .withFailureHandler(error => {
+      button.disabled = false;
+      button.textContent = 'บันทึกผลการตรวจสต๊อก';
+      message.className = 'message error';
+      message.textContent = error.message || String(error);
+      openAppModal({
+        title: 'บันทึกไม่สำเร็จ',
+        message: error.message || String(error),
+        icon: '!',
+        confirmText: 'ตกลง'
+      });
+    })
+    .saveStockBatch({date:date,items:items});
+}
+
 function updateStockInfo() {
   const form = document.getElementById('stockForm');
   const code = document.getElementById('t_material').value;
@@ -2369,6 +2798,10 @@ function loadData(showMsg) {
       try {
         inventory = data.inventory || [];
         categories = data.categories || [];
+
+        if (document.getElementById('stockCheckDate') && document.getElementById('stockCheckDate').value) {
+          loadStockCheckData();
+        }
 
         const categorySelect = document.getElementById('inventoryCategory');
 
