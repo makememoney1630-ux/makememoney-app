@@ -2111,59 +2111,41 @@ function deleteTodayExpense(rowNumber) {
 
 function getTodayStockHistory() {
   const sh = checkHeaders('stock', [
-    'วันที่ตรวจนับ',
-    'วัตถุดิบ',
-    'ยอดยกมา',
-    'ซื้อเข้าระหว่างรอบ',
-    'คงเหลือจริง',
-    'ใช้ไป/ส่วนต่าง',
-    'หน่วย',
-    'ต้นทุนอ้างอิง/หน่วย',
-    'ต้นทุนใช้ไป',
-    'สถานะ',
-    'เวลาบันทึก'
+    'วันที่ตรวจนับ', 'วัตถุดิบ', 'ยอดยกมา', 'ซื้อเข้าระหว่างรอบ',
+    'คงเหลือจริง', 'ใช้ไป/ส่วนต่าง', 'หน่วย',
+    'ต้นทุนอ้างอิง/หน่วย', 'ต้นทุนใช้ไป', 'สถานะ', 'เวลาบันทึก'
   ]);
-
   const timezone = Session.getScriptTimeZone();
-
-  const today = Utilities.formatDate(
-    new Date(),
-    timezone,
-    'yyyy-MM-dd'
-  );
-
+  const today = Utilities.formatDate(new Date(), timezone, 'yyyy-MM-dd');
   const lastRow = sh.getLastRow();
-
   if (lastRow < CONFIG.DATA_START_ROW) return [];
 
   const values = sh.getRange(
-    CONFIG.DATA_START_ROW,
-    1,
-    lastRow - CONFIG.DATA_START_ROW + 1,
-    11
+    CONFIG.DATA_START_ROW, 1,
+    lastRow - CONFIG.DATA_START_ROW + 1, 11
   ).getValues();
 
   const result = [];
-
   values.forEach((row, index) => {
-    if (!row[0]) return;
-
-    const parsedDate = row[0] instanceof Date
-      ? row[0]
-      : parseDate(row[0]);
-
-    if (!parsedDate || isNaN(parsedDate.getTime())) return;
-
-    const dateKey = Utilities.formatDate(
-      parsedDate,
-      timezone,
-      'yyyy-MM-dd'
-    );
-
+    if (!row[0] || !row[1]) return;
+    const date = row[0] instanceof Date ? row[0] : parseDate(row[0]);
+    if (!date || isNaN(date.getTime())) return;
+    const dateKey = Utilities.formatDate(date, timezone, 'yyyy-MM-dd');
     if (dateKey !== today) return;
+
+    const recordedAt = row[10];
+    let batchId = '';
+    if (recordedAt instanceof Date && !isNaN(recordedAt.getTime())) {
+      batchId = String(recordedAt.getTime());
+    } else if (recordedAt) {
+      const parsed = new Date(recordedAt);
+      batchId = !isNaN(parsed.getTime()) ? String(parsed.getTime()) : String(recordedAt);
+    }
+    if (!batchId) batchId = 'old-' + (CONFIG.DATA_START_ROW + index);
 
     result.push({
       row: CONFIG.DATA_START_ROW + index,
+      batchId: batchId,
       date: dateKey,
       material: String(row[1] || ''),
       opening: Number(row[2]) || 0,
@@ -2176,7 +2158,6 @@ function getTodayStockHistory() {
       status: String(row[9] || '')
     });
   });
-
   return result.reverse();
 }
 
@@ -2548,6 +2529,378 @@ function saveCategory(data) {
 
     return 'เพิ่มหมวดหมู่สำเร็จ (' + code + ')';
 
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+
+// ========================================
+// ตรวจสต๊อกหลายรายการ (Bulk Stock Check)
+// ========================================
+
+function getStockCheckData(selectedDate) {
+  if (!selectedDate) throw new Error('กรุณาระบุวันที่ตรวจสต๊อก');
+
+  const targetDate = parseDate(selectedDate);
+  const now = new Date();
+  const targetKey = stockEventKey(targetDate, now);
+  const timezone = Session.getScriptTimeZone();
+  const targetDay = Utilities.formatDate(targetDate, timezone, 'yyyyMMdd');
+
+  const stockHeaders = [
+    'วันที่ตรวจนับ', 'วัตถุดิบ', 'ยอดยกมา', 'ซื้อเข้าระหว่างรอบ',
+    'คงเหลือจริง', 'ใช้ไป/ส่วนต่าง', 'หน่วย',
+    'ต้นทุนอ้างอิง/หน่วย', 'ต้นทุนใช้ไป', 'สถานะ', 'เวลาบันทึก'
+  ];
+  const stockSheet = checkHeaders('stock', stockHeaders);
+  const stockLast = stockSheet.getLastRow();
+  const stockRows = stockLast >= CONFIG.DATA_START_ROW
+    ? stockSheet.getRange(CONFIG.DATA_START_ROW, 1, stockLast - CONFIG.DATA_START_ROW + 1, 11).getValues()
+    : [];
+
+  const purchaseSheet = sheet('purchases');
+  const purchaseLast = purchaseSheet.getLastRow();
+  const purchaseRows = purchaseLast >= CONFIG.DATA_START_ROW
+    ? purchaseSheet.getRange(CONFIG.DATA_START_ROW, 1, purchaseLast - CONFIG.DATA_START_ROW + 1, 9).getValues()
+    : [];
+
+  const materials = getInitData().inventory;
+
+  return materials.map(item => {
+    let previous = null;
+    let previousKey = null;
+    let previousRow = -1;
+    let alreadyChecked = false;
+    let hasLaterRecord = false;
+
+    stockRows.forEach((row, index) => {
+      const recordDate = row[0];
+      const recordName = String(row[1] || '').trim().toLowerCase();
+      if (!(recordDate instanceof Date) || recordName !== item.name.trim().toLowerCase()) return;
+
+      const recordDay = Utilities.formatDate(recordDate, timezone, 'yyyyMMdd');
+      if (recordDay === targetDay) alreadyChecked = true;
+
+      const key = stockEventKey(recordDate, row[10]);
+      if (key > targetKey) {
+        hasLaterRecord = true;
+        return;
+      }
+
+      if (recordDay < targetDay && (
+        previousKey === null ||
+        key > previousKey ||
+        (key === previousKey && CONFIG.DATA_START_ROW + index > previousRow)
+      )) {
+        previous = row;
+        previousKey = key;
+        previousRow = CONFIG.DATA_START_ROW + index;
+      }
+    });
+
+    const fromDate = previous
+      ? Number(Utilities.formatDate(previous[0], timezone, 'yyyyMMdd'))
+      : null;
+    const toDate = Number(targetDay);
+    const purchased = purchaseRows.reduce((sum, row) => {
+      const purchaseDate = row[0];
+      const purchaseName = String(row[1] || '').trim().toLowerCase();
+      if (!(purchaseDate instanceof Date) || purchaseName !== item.name.trim().toLowerCase()) return sum;
+      const purchaseDay = Number(Utilities.formatDate(purchaseDate, timezone, 'yyyyMMdd'));
+      const afterPrevious = fromDate === null || purchaseDay > fromDate;
+      return afterPrevious && purchaseDay <= toDate ? sum + (Number(row[2]) || 0) : sum;
+    }, 0);
+
+    const hasPrevious = !!previous;
+    const opening = hasPrevious ? Number(previous[4]) || 0 : null;
+    const systemStock = hasPrevious ? opening + purchased : null;
+
+    return {
+      code: item.code,
+      material: item.name,
+      unit: item.unit,
+      costPerUnit: item.cost,
+      minimum: item.minimum,
+      hasPrevious: hasPrevious,
+      previousDate: hasPrevious
+        ? Utilities.formatDate(previous[0], timezone, 'dd/MM/yyyy')
+        : '',
+      opening: opening,
+      purchased: purchased,
+      systemStock: systemStock,
+      alreadyChecked: alreadyChecked,
+      blockedByLaterRecord: hasLaterRecord
+    };
+  });
+}
+
+
+function saveStockBatch(data) {
+  if (!data || !Array.isArray(data.items) || data.items.length === 0) {
+    throw new Error('กรุณากรอกยอดตรวจนับอย่างน้อย 1 รายการ');
+  }
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+
+  try {
+    const date = parseDate(data.date);
+    const now = new Date();
+    const currentKey = stockEventKey(date, now);
+    const timezone = Session.getScriptTimeZone();
+    const targetDay = Utilities.formatDate(date, timezone, 'yyyyMMdd');
+
+    const headers = [
+      'วันที่ตรวจนับ', 'วัตถุดิบ', 'ยอดยกมา', 'ซื้อเข้าระหว่างรอบ',
+      'คงเหลือจริง', 'ใช้ไป/ส่วนต่าง', 'หน่วย',
+      'ต้นทุนอ้างอิง/หน่วย', 'ต้นทุนใช้ไป', 'สถานะ', 'เวลาบันทึก'
+    ];
+    const sh = checkHeaders('stock', headers);
+    const last = sh.getLastRow();
+    const existingRows = last >= CONFIG.DATA_START_ROW
+      ? sh.getRange(CONFIG.DATA_START_ROW, 1, last - CONFIG.DATA_START_ROW + 1, 11).getValues()
+      : [];
+
+    const seen = new Set();
+    const prepared = data.items.map((row, index) => {
+      const item = findInventory(row.material || row.code);
+      if (!item) throw new Error('รายการที่ ' + (index + 1) + ': ไม่พบวัตถุดิบในทะเบียน');
+
+      const keyName = item.name.trim().toLowerCase();
+      if (seen.has(keyName)) throw new Error('พบวัตถุดิบซ้ำในชุดตรวจนับ: ' + item.name);
+      seen.add(keyName);
+
+      let previous = null;
+      let previousKey = null;
+      let previousRow = -1;
+      let sameDay = false;
+      let hasLaterRecord = false;
+
+      existingRows.forEach((record, i) => {
+        const recordDate = record[0];
+        const recordName = String(record[1] || '').trim().toLowerCase();
+        if (!(recordDate instanceof Date) || recordName !== keyName) return;
+
+        const recordDay = Utilities.formatDate(recordDate, timezone, 'yyyyMMdd');
+        if (recordDay === targetDay) sameDay = true;
+
+        const key = stockEventKey(recordDate, record[10]);
+        if (key > currentKey) {
+          hasLaterRecord = true;
+          return;
+        }
+
+        if (recordDay < targetDay && (
+          previousKey === null ||
+          key > previousKey ||
+          (key === previousKey && CONFIG.DATA_START_ROW + i > previousRow)
+        )) {
+          previous = record;
+          previousKey = key;
+          previousRow = CONFIG.DATA_START_ROW + i;
+        }
+      });
+
+      if (sameDay) {
+        throw new Error('วัตถุดิบ ' + item.name + ' มีผลตรวจสต๊อกในวันนี้แล้ว ไม่สามารถตรวจซ้ำได้');
+      }
+      if (hasLaterRecord) {
+        throw new Error('ไม่สามารถตรวจย้อนหลัง: ' + item.name + ' มีผลตรวจที่ใหม่กว่าวันที่เลือก');
+      }
+
+      const purchaseSheet = sheet('purchases');
+      const purchaseLast = purchaseSheet.getLastRow();
+      const purchaseRows = purchaseLast >= CONFIG.DATA_START_ROW
+        ? purchaseSheet.getRange(CONFIG.DATA_START_ROW, 1, purchaseLast - CONFIG.DATA_START_ROW + 1, 9).getValues()
+        : [];
+      const previousDay = previous
+        ? Number(Utilities.formatDate(previous[0], timezone, 'yyyyMMdd'))
+        : null;
+      const purchases = purchaseRows.reduce((sum, purchase) => {
+        const purchaseDate = purchase[0];
+        const purchaseName = String(purchase[1] || '').trim().toLowerCase();
+        if (!(purchaseDate instanceof Date) || purchaseName !== item.name.trim().toLowerCase()) return sum;
+        const purchaseDay = Number(Utilities.formatDate(purchaseDate, timezone, 'yyyyMMdd'));
+        const afterPrevious = previousDay === null || purchaseDay > previousDay;
+        return afterPrevious && purchaseDay <= Number(targetDay)
+          ? sum + (Number(purchase[2]) || 0)
+          : sum;
+      }, 0);
+      const opening = previous
+        ? Number(previous[4]) || 0
+        : amount(row.opening, 'ยอดยกมาของ ' + item.name, true);
+      const actual = amount(row.remaining, 'ยอดนับจริงของ ' + item.name, true);
+      const expected = opening + purchases;
+      const used = expected - actual;
+      const status = actual <= item.minimum ? 'ต่ำกว่าขั้นต่ำ' : 'ปกติ';
+
+      return [
+        date,
+        item.name,
+        opening,
+        purchases,
+        actual,
+        used,
+        item.unit,
+        item.cost,
+        used * item.cost,
+        status,
+        now
+      ];
+    });
+
+    const startRow = Math.max(CONFIG.DATA_START_ROW, sh.getLastRow() + 1);
+    sh.getRange(startRow, 1, prepared.length, headers.length).setValues(prepared);
+    SpreadsheetApp.flush();
+
+    return {
+      success: true,
+      count: prepared.length,
+      message: 'บันทึกผลตรวจสต๊อก ' + prepared.length + ' รายการสำเร็จ'
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+
+
+// ตรวจสอบว่าชุดตรวจสต๊อกยังไม่มีรายการเคลื่อนไหวภายหลัง
+function getStockBatchContext(batchId) {
+  const sh = checkHeaders('stock', [
+    'วันที่ตรวจนับ', 'วัตถุดิบ', 'ยอดยกมา', 'ซื้อเข้าระหว่างรอบ',
+    'คงเหลือจริง', 'ใช้ไป/ส่วนต่าง', 'หน่วย',
+    'ต้นทุนอ้างอิง/หน่วย', 'ต้นทุนใช้ไป', 'สถานะ', 'เวลาบันทึก'
+  ]);
+  const last = sh.getLastRow();
+  if (last < CONFIG.DATA_START_ROW) throw new Error('ไม่พบชุดตรวจสต๊อกนี้');
+
+  const rows = sh.getRange(
+    CONFIG.DATA_START_ROW, 1,
+    last - CONFIG.DATA_START_ROW + 1, 11
+  ).getValues();
+
+  const targetId = String(batchId || '');
+  const batchRows = [];
+  rows.forEach((r, i) => {
+    if (!(r[0] instanceof Date) || !r[1]) return;
+    let id = '';
+    if (r[10] instanceof Date) id = String(r[10].getTime());
+    else if (r[10]) {
+      const parsed = new Date(r[10]);
+      id = !isNaN(parsed.getTime()) ? String(parsed.getTime()) : String(r[10]);
+    }
+    if (!id) id = 'old-' + (CONFIG.DATA_START_ROW + i);
+    if (id === targetId) {
+      batchRows.push({ row: CONFIG.DATA_START_ROW + i, values: r });
+    }
+  });
+  if (!batchRows.length) throw new Error('ไม่พบชุดตรวจสต๊อกนี้');
+
+  const batchDate = batchRows[0].values[0];
+  const timezone = Session.getScriptTimeZone();
+  const today = Utilities.formatDate(new Date(), timezone, 'yyyy-MM-dd');
+  const dateKey = Utilities.formatDate(batchDate, timezone, 'yyyy-MM-dd');
+  if (dateKey !== today) throw new Error('จัดการได้เฉพาะประวัติการตรวจสต๊อกของวันนี้');
+
+  const batchKey = stockEventKey(batchDate, batchRows[0].values[10]);
+  const batchRowSet = new Set(batchRows.map(x => x.row));
+  const materialNames = new Set(batchRows.map(x => String(x.values[1]).trim().toLowerCase()));
+
+  rows.forEach((r, i) => {
+    if (!(r[0] instanceof Date) || !r[1]) return;
+    const rowNumber = CONFIG.DATA_START_ROW + i;
+    const name = String(r[1]).trim().toLowerCase();
+    if (!materialNames.has(name) || batchRowSet.has(rowNumber)) return;
+    if (stockEventKey(r[0], r[10]) > batchKey) {
+      throw new Error('ไม่สามารถแก้ไขหรือลบชุดนี้ได้ เพราะวัตถุดิบ ' + r[1] + ' มีผลตรวจสต๊อกครั้งถัดไปแล้ว');
+    }
+  });
+
+  const purchaseSheet = checkHeaders('purchases', [
+    'วันที่', 'วัตถุดิบ', 'จำนวนซื้อ', 'หน่วย', 'ราคาต่อหน่วย',
+    'ยอดซื้อรวม', 'ร้านค้า/ผู้ขาย', 'หมายเหตุ', 'เวลาบันทึก'
+  ]);
+  const purchaseLast = purchaseSheet.getLastRow();
+  if (purchaseLast >= CONFIG.DATA_START_ROW) {
+    const purchases = purchaseSheet.getRange(
+      CONFIG.DATA_START_ROW, 1,
+      purchaseLast - CONFIG.DATA_START_ROW + 1, 9
+    ).getValues();
+    purchases.forEach(p => {
+      if (!(p[0] instanceof Date)) return;
+      const name = String(p[1] || '').trim().toLowerCase();
+      if (!materialNames.has(name)) return;
+      if (stockEventKey(p[0], p[8]) > batchKey) {
+        throw new Error('ไม่สามารถแก้ไขหรือลบชุดนี้ได้ เพราะมีรายการซื้อวัตถุดิบ ' + p[1] + ' ภายหลังการตรวจสต๊อก');
+      }
+    });
+  }
+  return { sheet: sh, batchRows: batchRows, batchKey: batchKey };
+}
+
+function updateStockBatch(batchId, items) {
+  if (!Array.isArray(items) || !items.length) throw new Error('ไม่พบรายการที่ต้องการแก้ไข');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const context = getStockBatchContext(batchId);
+    const expectedRows = new Set(context.batchRows.map(x => x.row));
+    const submittedRows = new Set();
+    const prepared = items.map((item, index) => {
+      const row = Number(item.row);
+      if (!Number.isInteger(row) || !expectedRows.has(row) || submittedRows.has(row)) {
+        throw new Error('ข้อมูลรายการแก้ไขไม่ถูกต้อง');
+      }
+      submittedRows.add(row);
+      const current = context.batchRows.find(x => x.row === row).values;
+      const actual = amount(item.actual, 'ยอดนับจริงของ ' + current[1], true);
+      const expected = (Number(current[2]) || 0) + (Number(current[3]) || 0);
+      const used = expected - actual;
+      const material = findInventory(current[1]);
+      if (!material) throw new Error('ไม่พบวัตถุดิบในทะเบียน: ' + current[1]);
+      const status = actual <= material.minimum ? 'ต่ำกว่าขั้นต่ำ' : 'ปกติ';
+      return { row: row, values: [
+        Number(current[2]) || 0, Number(current[3]) || 0, actual, used,
+        material.unit, material.cost, used * material.cost, status
+      ]};
+    });
+    if (submittedRows.size !== expectedRows.size) {
+      throw new Error('กรุณาแก้ไขข้อมูลของทั้งชุด ไม่สามารถบันทึกเพียงบางรายการได้');
+    }
+    prepared.forEach(x => context.sheet.getRange(x.row, 3, 1, 8).setValues([x.values]));
+    SpreadsheetApp.flush();
+    return { success: true, message: 'แก้ไขชุดตรวจสต๊อกเรียบร้อยแล้ว' };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function deleteStockBatch(batchId) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const context = getStockBatchContext(batchId);
+    context.batchRows.forEach(x => context.sheet.getRange(x.row, 1, 1, 11).clearContent());
+    SpreadsheetApp.flush();
+    return { success: true, count: context.batchRows.length };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function deleteStockBatchItem(batchId, rowNumber) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const context = getStockBatchContext(batchId);
+    const row = Number(rowNumber);
+    const target = context.batchRows.find(x => x.row === row);
+    if (!target) throw new Error('ไม่พบรายการนี้ในชุดตรวจสต๊อก');
+    context.sheet.getRange(row, 1, 1, 11).clearContent();
+    SpreadsheetApp.flush();
+    return { success: true };
   } finally {
     lock.releaseLock();
   }
