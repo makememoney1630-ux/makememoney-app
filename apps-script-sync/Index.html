@@ -1883,10 +1883,10 @@ function submitForm(event, fn, dataFn) {
     .withSuccessHandler(result => {
       message.className = 'message ok';
       message.textContent = result || 'บันทึกเรียบร้อย';
-      if (fn === 'savePurchaseBatch') {
+      if (fn === 'saveExpense') {
         openAppModal({
           title: 'บันทึกสำเร็จ',
-          message: 'บันทึกการซื้อวัตถุดิบเรียบร้อยแล้ว',
+          message: 'บันทึกรายจ่ายเรียบร้อยแล้ว',
           icon: '✓',
           confirmText: 'ตกลง'
         });
