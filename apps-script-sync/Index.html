@@ -625,6 +625,151 @@
     }
 
 
+    /* ===== MakeMeMoney Premium UI ===== */
+    :root {
+      color-scheme: light;
+      --accent: #e96736;
+      --accent-2: #ff9a58;
+      --accent-soft: #fff0e7;
+      --bg: #f7f5f1;
+      --card: #ffffff;
+      --field: #ffffff;
+      --stat: #fbf8f4;
+      --text: #302820;
+      --muted: #8b8177;
+      --border: #e9e1d8;
+      --red: #d94b4b;
+      --red-soft: #fff0ef;
+      --nav-bg: rgba(255,255,255,.96);
+      --shadow: 0 5px 18px rgba(62,42,25,.07);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        color-scheme: light;
+        --bg: #f7f5f1;
+        --card: #ffffff;
+        --field: #ffffff;
+        --stat: #fbf8f4;
+        --text: #302820;
+        --muted: #8b8177;
+        --border: #e9e1d8;
+        --accent-soft: #fff0e7;
+        --red-soft: #fff0ef;
+        --nav-bg: rgba(255,255,255,.96);
+        --shadow: 0 5px 18px rgba(62,42,25,.07);
+      }
+    }
+
+    button {
+      font-family: inherit;
+      transition: transform .2s ease, box-shadow .2s ease,
+                  background .2s ease, filter .2s ease;
+    }
+
+    button:active {
+      transform: translateY(2px) scale(.98);
+    }
+
+    .save {
+      background: linear-gradient(135deg,#ed6938,#ff9d5c);
+      box-shadow: 0 6px 0 #c94f28,
+                  0 10px 20px rgba(233,103,54,.22);
+      margin-bottom: 6px;
+    }
+
+    .cancel {
+      background: #fff;
+      box-shadow: 0 3px 8px rgba(40,30,20,.06);
+    }
+
+    .edit-button {
+      background: var(--accent-soft);
+      box-shadow: 0 3px 8px rgba(233,103,54,.10);
+    }
+
+    /* ===== Purchase item cards ===== */
+    .purchase-row {
+      background: linear-gradient(145deg,#fff,#fffaf6) !important;
+      border: 1px solid #eadfd5 !important;
+      border-radius: 16px !important;
+      padding: 13px !important;
+      margin-bottom: 13px !important;
+      box-shadow: 0 4px 14px rgba(55,38,24,.06);
+      transition: box-shadow .25s ease, border-color .25s ease;
+    }
+
+    .purchase-row:has(.purchase-details[style*="display: block"]) {
+      border-color: #f0a17c !important;
+      box-shadow: 0 7px 20px rgba(233,103,54,.10);
+    }
+
+    .purchase-summary {
+      color: #382d25;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .purchase-summary strong {
+      color: #d85e32;
+      font-size: 14px;
+    }
+
+    .purchase-edit-btn {
+      flex: 0 0 auto;
+      border: 0;
+      border-radius: 11px;
+      padding: 10px 13px;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      background: linear-gradient(135deg,#ed7545,#ffab70);
+      box-shadow: 0 4px 0 #cf6035,
+                  0 6px 12px rgba(233,103,54,.18);
+    }
+
+    .purchase-delete-btn {
+      flex: 0 0 auto;
+      border: 1px solid #f3d0cc;
+      border-radius: 11px;
+      padding: 9px 11px;
+      color: #d34c49;
+      font-size: 13px;
+      font-weight: 700;
+      background: linear-gradient(145deg,#fff,#fff0ef);
+      box-shadow: 0 3px 7px rgba(180,60,50,.08);
+    }
+
+    .purchase-details {
+      overflow: hidden;
+      opacity: 1;
+      max-height: 1200px;
+      transform: translateY(0);
+      transition: max-height .38s ease,
+                  opacity .28s ease,
+                  transform .38s ease,
+                  margin .38s ease;
+    }
+
+    .purchase-details.purchase-collapsed {
+      display: block !important;
+      max-height: 0 !important;
+      opacity: 0;
+      transform: translateY(-9px);
+      margin-top: 0 !important;
+      pointer-events: none;
+    }
+
+    .purchase-details.purchase-opening {
+      opacity: 0;
+      transform: translateY(-9px);
+    }
+
+    .purchase-details.purchase-open {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
 
   </style>
 </head>
