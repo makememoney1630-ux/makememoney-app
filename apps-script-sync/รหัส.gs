@@ -2552,3 +2552,216 @@ function saveCategory(data) {
     lock.releaseLock();
   }
 }
+
+
+// ========================================
+// ตรวจสต๊อกหลายรายการ (Bulk Stock Check)
+// ========================================
+
+function getStockCheckData(selectedDate) {
+  if (!selectedDate) throw new Error('กรุณาระบุวันที่ตรวจสต๊อก');
+
+  const targetDate = parseDate(selectedDate);
+  const now = new Date();
+  const targetKey = stockEventKey(targetDate, now);
+  const timezone = Session.getScriptTimeZone();
+  const targetDay = Utilities.formatDate(targetDate, timezone, 'yyyyMMdd');
+
+  const stockHeaders = [
+    'วันที่ตรวจนับ', 'วัตถุดิบ', 'ยอดยกมา', 'ซื้อเข้าระหว่างรอบ',
+    'คงเหลือจริง', 'ใช้ไป/ส่วนต่าง', 'หน่วย',
+    'ต้นทุนอ้างอิง/หน่วย', 'ต้นทุนใช้ไป', 'สถานะ', 'เวลาบันทึก'
+  ];
+  const stockSheet = checkHeaders('stock', stockHeaders);
+  const stockLast = stockSheet.getLastRow();
+  const stockRows = stockLast >= CONFIG.DATA_START_ROW
+    ? stockSheet.getRange(CONFIG.DATA_START_ROW, 1, stockLast - CONFIG.DATA_START_ROW + 1, 11).getValues()
+    : [];
+
+  const purchaseSheet = sheet('purchases');
+  const purchaseLast = purchaseSheet.getLastRow();
+  const purchaseRows = purchaseLast >= CONFIG.DATA_START_ROW
+    ? purchaseSheet.getRange(CONFIG.DATA_START_ROW, 1, purchaseLast - CONFIG.DATA_START_ROW + 1, 9).getValues()
+    : [];
+
+  const materials = getInitData().inventory;
+
+  return materials.map(item => {
+    let previous = null;
+    let previousKey = null;
+    let previousRow = -1;
+    let alreadyChecked = false;
+    let hasLaterRecord = false;
+
+    stockRows.forEach((row, index) => {
+      const recordDate = row[0];
+      const recordName = String(row[1] || '').trim().toLowerCase();
+      if (!(recordDate instanceof Date) || recordName !== item.name.trim().toLowerCase()) return;
+
+      const recordDay = Utilities.formatDate(recordDate, timezone, 'yyyyMMdd');
+      if (recordDay === targetDay) alreadyChecked = true;
+
+      const key = stockEventKey(recordDate, row[10]);
+      if (key > targetKey) {
+        hasLaterRecord = true;
+        return;
+      }
+
+      if (recordDay < targetDay && (
+        previousKey === null ||
+        key > previousKey ||
+        (key === previousKey && CONFIG.DATA_START_ROW + index > previousRow)
+      )) {
+        previous = row;
+        previousKey = key;
+        previousRow = CONFIG.DATA_START_ROW + index;
+      }
+    });
+
+    const fromDate = previousKey === null
+      ? null
+      : Number(String(previousKey).substring(0, 8));
+    const toDate = Number(targetDay);
+    const purchased = purchaseRows.reduce((sum, row) => {
+      const purchaseDate = row[0];
+      const purchaseName = String(row[1] || '').trim().toLowerCase();
+      if (!(purchaseDate instanceof Date) || purchaseName !== item.name.trim().toLowerCase()) return sum;
+      const purchaseDay = Number(Utilities.formatDate(purchaseDate, timezone, 'yyyyMMdd'));
+      const afterPrevious = fromDate === null || purchaseDay > fromDate;
+      return afterPrevious && purchaseDay <= toDate ? sum + (Number(row[2]) || 0) : sum;
+    }, 0);
+
+    const hasPrevious = !!previous;
+    const opening = hasPrevious ? Number(previous[4]) || 0 : null;
+    const systemStock = hasPrevious ? opening + purchased : null;
+
+    return {
+      code: item.code,
+      material: item.name,
+      unit: item.unit,
+      costPerUnit: item.cost,
+      minimum: item.minimum,
+      hasPrevious: hasPrevious,
+      previousDate: hasPrevious
+        ? Utilities.formatDate(previous[0], timezone, 'dd/MM/yyyy')
+        : '',
+      opening: opening,
+      purchased: purchased,
+      systemStock: systemStock,
+      alreadyChecked: alreadyChecked,
+      blockedByLaterRecord: hasLaterRecord
+    };
+  });
+}
+
+
+function saveStockBatch(data) {
+  if (!data || !Array.isArray(data.items) || data.items.length === 0) {
+    throw new Error('กรุณากรอกยอดตรวจนับอย่างน้อย 1 รายการ');
+  }
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+
+  try {
+    const date = parseDate(data.date);
+    const now = new Date();
+    const currentKey = stockEventKey(date, now);
+    const timezone = Session.getScriptTimeZone();
+    const targetDay = Utilities.formatDate(date, timezone, 'yyyyMMdd');
+
+    const headers = [
+      'วันที่ตรวจนับ', 'วัตถุดิบ', 'ยอดยกมา', 'ซื้อเข้าระหว่างรอบ',
+      'คงเหลือจริง', 'ใช้ไป/ส่วนต่าง', 'หน่วย',
+      'ต้นทุนอ้างอิง/หน่วย', 'ต้นทุนใช้ไป', 'สถานะ', 'เวลาบันทึก'
+    ];
+    const sh = checkHeaders('stock', headers);
+    const last = sh.getLastRow();
+    const existingRows = last >= CONFIG.DATA_START_ROW
+      ? sh.getRange(CONFIG.DATA_START_ROW, 1, last - CONFIG.DATA_START_ROW + 1, 11).getValues()
+      : [];
+
+    const seen = new Set();
+    const prepared = data.items.map((row, index) => {
+      const item = findInventory(row.material || row.code);
+      if (!item) throw new Error('รายการที่ ' + (index + 1) + ': ไม่พบวัตถุดิบในทะเบียน');
+
+      const keyName = item.name.trim().toLowerCase();
+      if (seen.has(keyName)) throw new Error('พบวัตถุดิบซ้ำในชุดตรวจนับ: ' + item.name);
+      seen.add(keyName);
+
+      let previous = null;
+      let previousKey = null;
+      let previousRow = -1;
+      let sameDay = false;
+      let hasLaterRecord = false;
+
+      existingRows.forEach((record, i) => {
+        const recordDate = record[0];
+        const recordName = String(record[1] || '').trim().toLowerCase();
+        if (!(recordDate instanceof Date) || recordName !== keyName) return;
+
+        const recordDay = Utilities.formatDate(recordDate, timezone, 'yyyyMMdd');
+        if (recordDay === targetDay) sameDay = true;
+
+        const key = stockEventKey(recordDate, record[10]);
+        if (key > currentKey) {
+          hasLaterRecord = true;
+          return;
+        }
+
+        if (recordDay < targetDay && (
+          previousKey === null ||
+          key > previousKey ||
+          (key === previousKey && CONFIG.DATA_START_ROW + i > previousRow)
+        )) {
+          previous = record;
+          previousKey = key;
+          previousRow = CONFIG.DATA_START_ROW + i;
+        }
+      });
+
+      if (sameDay) {
+        throw new Error('วัตถุดิบ ' + item.name + ' มีผลตรวจสต๊อกในวันนี้แล้ว ไม่สามารถตรวจซ้ำได้');
+      }
+      if (hasLaterRecord) {
+        throw new Error('ไม่สามารถตรวจย้อนหลัง: ' + item.name + ' มีผลตรวจที่ใหม่กว่าวันที่เลือก');
+      }
+
+      const purchases = getPurchasesBetween(item.name, previousKey, currentKey);
+      const opening = previous
+        ? Number(previous[4]) || 0
+        : amount(row.opening, 'ยอดยกมาของ ' + item.name, true);
+      const actual = amount(row.remaining, 'ยอดนับจริงของ ' + item.name, true);
+      const expected = opening + purchases;
+      const used = expected - actual;
+      const status = actual <= item.minimum ? 'ต่ำกว่าขั้นต่ำ' : 'ปกติ';
+
+      return [
+        date,
+        item.name,
+        opening,
+        purchases,
+        actual,
+        used,
+        item.unit,
+        item.cost,
+        used * item.cost,
+        status,
+        now
+      ];
+    });
+
+    const startRow = Math.max(CONFIG.DATA_START_ROW, sh.getLastRow() + 1);
+    sh.getRange(startRow, 1, prepared.length, headers.length).setValues(prepared);
+    SpreadsheetApp.flush();
+
+    return {
+      success: true,
+      count: prepared.length,
+      message: 'บันทึกผลตรวจสต๊อก ' + prepared.length + ' รายการสำเร็จ'
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
