@@ -1372,6 +1372,122 @@
       .stock-check-name { font-size: 12px; }
     }
 
+
+    /* ===== Stock Check Batch History ===== */
+    #stockHistory .stock-batch-card {
+      display: block !important;
+      padding: 13px !important;
+      margin-bottom: 12px !important;
+      border: 1px solid #eadfd5;
+      border-radius: 16px;
+      background: linear-gradient(145deg,#fff,#fffaf6);
+      box-shadow: 0 4px 14px rgba(55,38,24,.05);
+      overflow: hidden;
+    }
+    #stockHistory .stock-batch-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #f0e4da;
+    }
+    #stockHistory .stock-batch-heading strong {
+      display: block;
+      color: #d85e32;
+      font-size: 15px;
+    }
+    #stockHistory .stock-batch-heading small {
+      display: block;
+      margin-top: 2px;
+      color: #88796e;
+      font-size: 12px;
+    }
+    #stockHistory .stock-batch-count {
+      color: #88796e;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    #stockHistory .stock-batch-items { padding-top: 7px; }
+    #stockHistory .stock-swipe-area {
+      position: relative;
+      overflow: hidden;
+      border-bottom: 1px solid #f1e9e2;
+    }
+    #stockHistory .stock-swipe-delete {
+      position: absolute;
+      inset: 0 0 0 auto;
+      width: 100px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #e85b50;
+    }
+    #stockHistory .stock-row-delete-btn {
+      border: 0;
+      border-radius: 9px;
+      padding: 9px 10px;
+      color: #fff;
+      background: #d94339;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    #stockHistory .stock-swipe-content {
+      position: relative;
+      z-index: 1;
+      padding: 10px 5px;
+      background: #fff;
+      transform: translateX(0);
+      transition: transform .38s ease;
+      touch-action: pan-y;
+    }
+    #stockHistory .stock-swipe-content.swiped { transform: translateX(-100px); }
+    #stockHistory .stock-history-details {
+      font-size: 13px;
+      line-height: 1.65;
+      color: #65594f;
+    }
+    #stockHistory .stock-history-details strong {
+      display: block;
+      margin-bottom: 3px;
+      color: #d85e32;
+      font-size: 14px;
+    }
+    #stockHistory .stock-batch-actions {
+      display: flex;
+      gap: 8px;
+      padding-top: 11px;
+    }
+    #stockHistory .stock-batch-actions button {
+      flex: 1;
+      min-height: 39px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    #stockHistory .stock-batch-edit {
+      border: 1px solid #e96736;
+      color: #d85e32;
+      background: #fff0e7;
+    }
+    #stockHistory .stock-batch-delete {
+      border: 1px solid #f3d0cc;
+      color: #d34c49;
+      background: #fff0ef;
+    }
+    #stockHistory .stock-batch-edit-row { padding: 9px 2px; }
+    #stockHistory .stock-batch-edit-row label {
+      display: block;
+      font-size: 13px;
+    }
+    #stockHistory .stock-batch-edit-row input {
+      min-height: 40px;
+      margin-top: 5px;
+      font-size: 15px;
+    }
+
 </style>
 </head>
 
@@ -3962,189 +4078,245 @@ function loadExpenseHistory() {
 function loadStockHistory() {
   const container = document.getElementById('stockHistory');
   if (!container) return;
-
   container.textContent = 'กำลังโหลดรายการ...';
 
   google.script.run
     .withSuccessHandler(records => {
       container.innerHTML = '';
-
-      if (!records || records.length === 0) {
+      if (!records || !records.length) {
         container.textContent = 'วันนี้ยังไม่มีรายการตรวจนับสต็อก';
         return;
       }
 
+      const batches = new Map();
       records.forEach(record => {
-        const div = document.createElement('div');
-        div.className = 'item';
-
-        function addLine(label, value) {
-          const line = document.createElement('div');
-          line.textContent = label + ': ' + value;
-          div.appendChild(line);
+        const key = record.batchId || ('old-' + record.row);
+        if (!batches.has(key)) {
+          batches.set(key, { batchId: key, date: record.date, items: [] });
         }
+        batches.get(key).items.push(record);
+      });
 
-        addLine('วัตถุดิบ', record.material);
-        addLine('ยอดยกมา', record.opening + ' ' + record.unit);
-        addLine('ซื้อเข้าระหว่างรอบ', record.purchased + ' ' + record.unit);
-        addLine('คงเหลือจริง', record.actual + ' ' + record.unit);
-        addLine('ใช้ไป/ส่วนต่าง', record.used + ' ' + record.unit);
-        addLine('ต้นทุนอ้างอิง/หน่วย', record.costPerUnit.toFixed(2) + ' บาท');
-        addLine('ต้นทุนใช้ไป', record.totalCost.toFixed(2) + ' บาท');
-        addLine('สถานะ', record.status || '-');
+      batches.forEach(batch => {
+        const card = document.createElement('div');
+        card.className = 'item stock-batch-card';
 
-        const actions = document.createElement('div');
-        actions.className = 'history-actions';
+        const header = document.createElement('div');
+        header.className = 'stock-batch-header';
+        const heading = document.createElement('div');
+        heading.className = 'stock-batch-heading';
+        const title = document.createElement('strong');
+        title.textContent = 'ผลตรวจสต๊อก';
+        const date = document.createElement('small');
+        const parts = String(batch.date || '').split('-');
+        date.textContent = parts.length === 3
+          ? parts[2] + '/' + parts[1] + '/' + parts[0]
+          : batch.date;
+        heading.appendChild(title);
+        heading.appendChild(date);
 
-        const editButton = document.createElement('button');
-        editButton.type = 'button';
-        editButton.className = 'history-btn history-btn-edit';
-        editButton.textContent = 'แก้ไข';
+        const count = document.createElement('span');
+        count.className = 'stock-batch-count';
+        count.textContent = batch.items.length + ' รายการ';
+        header.appendChild(heading);
+        header.appendChild(count);
+        card.appendChild(header);
 
-        const deleteButton = document.createElement('button');
-        deleteButton.type = 'button';
-        deleteButton.className = 'history-btn history-btn-delete';
-        deleteButton.textContent = 'ลบ';
+        const list = document.createElement('div');
+        list.className = 'stock-batch-items';
 
+        batch.items.forEach(record => {
+          const swipe = document.createElement('div');
+          swipe.className = 'stock-swipe-area';
 
-        editButton.addEventListener('click', () => {
-          div.innerHTML = '';
+          const deleteLayer = document.createElement('div');
+          deleteLayer.className = 'stock-swipe-delete';
+          const deleteOne = document.createElement('button');
+          deleteOne.type = 'button';
+          deleteOne.className = 'stock-row-delete-btn';
+          deleteOne.textContent = 'ลบรายการ';
+          deleteLayer.appendChild(deleteOne);
 
-          const title = document.createElement('div');
-          title.textContent = 'แก้ไขยอดคงเหลือจริง';
-          div.appendChild(title);
+          const content = document.createElement('div');
+          content.className = 'stock-swipe-content';
+          const detail = document.createElement('div');
+          detail.className = 'stock-history-details';
+          const name = document.createElement('strong');
+          name.textContent = record.material;
+          detail.appendChild(name);
 
-          const label = document.createElement('label');
-          label.textContent = 'ยอดคงเหลือจริง (' + record.unit + ')';
-          label.style.display = 'block';
-          label.style.marginTop = '10px';
+          const expected = Number(record.opening || 0) + Number(record.purchased || 0);
+          const difference = Number(record.actual || 0) - expected;
+          const diffLabel = difference > 0 ? 'เกิน ' : difference < 0 ? 'ขาด ' : 'ตรง ';
+          const diffText = diffLabel + Math.abs(difference) + ' ' + record.unit;
+          [
+            ['จำนวนก่อนตรวจ', expected + ' ' + record.unit],
+            ['จำนวนที่นับจริง', record.actual + ' ' + record.unit],
+            ['ผลต่าง', diffText]
+          ].forEach(pair => {
+            const line = document.createElement('div');
+            line.textContent = pair[0] + ': ' + pair[1];
+            detail.appendChild(line);
+          });
+          content.appendChild(detail);
+          swipe.appendChild(deleteLayer);
+          swipe.appendChild(content);
+          list.appendChild(swipe);
 
-          const input = document.createElement('input');
-          input.type = 'number';
-          input.min = '0';
-          input.step = 'any';
-          input.value = record.actual;
-          input.style.width = '100%';
-          input.style.boxSizing = 'border-box';
-          input.style.marginTop = '5px';
+          let startX = 0;
+          content.addEventListener('touchstart', event => {
+            startX = event.changedTouches[0].clientX;
+          }, { passive: true });
+          content.addEventListener('touchend', event => {
+            const delta = event.changedTouches[0].clientX - startX;
+            if (delta < -45) content.classList.add('swiped');
+            if (delta > 45) content.classList.remove('swiped');
+          }, { passive: true });
 
-          label.appendChild(input);
-          div.appendChild(label);
-
-          const editActions = document.createElement('div');
-          editActions.className = 'history-actions';
-
-          const saveButton = document.createElement('button');
-          saveButton.type = 'button';
-          saveButton.className = 'history-btn history-btn-edit';
-          saveButton.textContent = 'บันทึก';
-
-          const cancelButton = document.createElement('button');
-          cancelButton.type = 'button';
-          cancelButton.className = 'history-btn';
-          cancelButton.textContent = 'ยกเลิก';
-
-          saveButton.addEventListener('click', () => {
-            const remaining = input.value;
-
-            if (
-              remaining === '' ||
-              !Number.isFinite(Number(remaining)) ||
-              Number(remaining) < 0
-            ) {
-              openAppModal({
-                title: 'ข้อมูลไม่ถูกต้อง',
-                message: 'กรุณากรอกยอดคงเหลือจริงให้ถูกต้อง',
-                type: 'warning'
-              });
-              return;
-            }
-
+          deleteOne.addEventListener('click', () => {
             openAppModal({
-              title: 'ยืนยันการแก้ไข',
-              message:
-                'ต้องการแก้ไขยอดคงเหลือจริงของ ' +
-                record.material + ' ใช่หรือไม่? ระบบจะคำนวณต้นทุนใหม่',
+              title: 'ยืนยันการลบรายการ',
+              message: 'ต้องการลบ ' + record.material + ' ออกจากชุดตรวจสต๊อกนี้ใช่หรือไม่?',
               type: 'confirm',
               onConfirm: () => {
-                saveButton.disabled = true;
-
+                deleteOne.disabled = true;
                 google.script.run
                   .withSuccessHandler(() => {
                     loadStockHistory();
                     loadData(false);
-
-                    openAppModal({
-                      title: 'สำเร็จ',
-                      message: 'แก้ไขผลตรวจนับสต็อกเรียบร้อยแล้ว',
-                      type: 'success'
-                    });
+                    openAppModal({ title: 'สำเร็จ', message: 'ลบรายการตรวจสต๊อกแล้ว', type: 'success' });
                   })
                   .withFailureHandler(error => {
-                    saveButton.disabled = false;
+                    deleteOne.disabled = false;
+                    openAppModal({
+                      title: 'ลบไม่สำเร็จ',
+                      message: error.message || String(error),
+                      type: 'error'
+                    });
+                  })
+                  .deleteStockBatchItem(batch.batchId, record.row);
+              }
+            });
+          });
+        });
 
+        card.appendChild(list);
+
+        const actions = document.createElement('div');
+        actions.className = 'stock-batch-actions';
+        const edit = document.createElement('button');
+        edit.type = 'button';
+        edit.className = 'stock-batch-edit';
+        edit.textContent = 'แก้ไขทั้งชุด';
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'stock-batch-delete';
+        remove.textContent = 'ลบทั้งชุด';
+        actions.appendChild(edit);
+        actions.appendChild(remove);
+        card.appendChild(actions);
+
+        edit.addEventListener('click', () => {
+          list.innerHTML = '';
+          const editorRows = [];
+          batch.items.forEach(record => {
+            const row = document.createElement('div');
+            row.className = 'stock-batch-edit-row';
+            const label = document.createElement('label');
+            label.textContent = record.material + ' (' + record.unit + ')';
+            const input = document.createElement('input');
+            input.type = 'number';
+            input.min = '0';
+            input.step = 'any';
+            input.value = record.actual;
+            label.appendChild(input);
+            row.appendChild(label);
+            list.appendChild(row);
+            editorRows.push({ row: record.row, input: input, material: record.material });
+          });
+          actions.innerHTML = '';
+          const save = document.createElement('button');
+          save.type = 'button';
+          save.className = 'stock-batch-edit';
+          save.textContent = 'บันทึกการแก้ไข';
+          const cancel = document.createElement('button');
+          cancel.type = 'button';
+          cancel.className = 'stock-batch-delete';
+          cancel.textContent = 'ยกเลิก';
+          actions.appendChild(save);
+          actions.appendChild(cancel);
+
+          cancel.addEventListener('click', loadStockHistory);
+          save.addEventListener('click', () => {
+            const invalid = editorRows.find(x =>
+              x.input.value === '' || !Number.isFinite(Number(x.input.value)) || Number(x.input.value) < 0
+            );
+            if (invalid) {
+              openAppModal({
+                title: 'ข้อมูลไม่ถูกต้อง',
+                message: 'กรุณาตรวจสอบยอดนับจริงของ ' + invalid.material,
+                type: 'warning'
+              });
+              return;
+            }
+            openAppModal({
+              title: 'ยืนยันการแก้ไข',
+              message: 'ต้องการบันทึกการแก้ไขผลตรวจสต๊อกทั้ง ' + editorRows.length + ' รายการใช่หรือไม่?',
+              type: 'confirm',
+              onConfirm: () => {
+                save.disabled = true;
+                google.script.run
+                  .withSuccessHandler(() => {
+                    loadStockHistory();
+                    loadData(false);
+                    openAppModal({ title: 'สำเร็จ', message: 'แก้ไขชุดตรวจสต๊อกเรียบร้อยแล้ว', type: 'success' });
+                  })
+                  .withFailureHandler(error => {
+                    save.disabled = false;
                     openAppModal({
                       title: 'แก้ไขไม่สำเร็จ',
                       message: error.message || String(error),
                       type: 'error'
                     });
                   })
-                  .updateTodayStock(record.row, {
-                    remaining: remaining
-                  });
+                  .updateStockBatch(batch.batchId, editorRows.map(x => ({
+                    row: x.row, actual: x.input.value
+                  })));
               }
             });
           });
-
-          cancelButton.addEventListener('click', () => {
-            loadStockHistory();
-          });
-
-          editActions.appendChild(saveButton);
-          editActions.appendChild(cancelButton);
-          div.appendChild(editActions);
         });
 
-
-        deleteButton.addEventListener('click', () => {
+        remove.addEventListener('click', () => {
           openAppModal({
-            title: 'ยืนยันการลบ',
-            message: 'ต้องการลบผลตรวจนับ ' + record.material + ' ใช่หรือไม่?',
+            title: 'ยืนยันการลบทั้งชุด',
+            message: 'ต้องการลบผลตรวจสต๊อกทั้งชุด จำนวน ' + batch.items.length + ' รายการใช่หรือไม่?',
             type: 'confirm',
             onConfirm: () => {
+              remove.disabled = true;
               google.script.run
                 .withSuccessHandler(() => {
                   loadStockHistory();
                   loadData(false);
-
-                  openAppModal({
-                    title: 'สำเร็จ',
-                    message: 'ลบผลตรวจนับสต็อกเรียบร้อยแล้ว',
-                    type: 'success'
-                  });
+                  openAppModal({ title: 'สำเร็จ', message: 'ลบชุดตรวจสต๊อกเรียบร้อยแล้ว', type: 'success' });
                 })
                 .withFailureHandler(error => {
+                  remove.disabled = false;
                   openAppModal({
                     title: 'ลบไม่สำเร็จ',
                     message: error.message || String(error),
                     type: 'error'
                   });
                 })
-                .deleteTodayStock(record.row);
+                .deleteStockBatch(batch.batchId);
             }
           });
         });
-
-        actions.appendChild(editButton);
-        actions.appendChild(deleteButton);
-
-        div.appendChild(actions);
-        container.appendChild(div);
+        container.appendChild(card);
       });
     })
     .withFailureHandler(error => {
-      container.textContent =
-        'โหลดประวัติไม่สำเร็จ: ' + (error.message || String(error));
+      container.textContent = 'โหลดประวัติไม่สำเร็จ: ' + (error.message || String(error));
     })
     .getTodayStockHistory();
 }
