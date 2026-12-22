@@ -907,32 +907,32 @@
       transform: translateY(2px);
     }
 
-    /* ===== Purchase History Compact Layout ===== */
+
+    /* ===== Purchase History - Reference Layout ===== */
 
     #purchaseHistory .item {
       display: block !important;
-      padding: 8px 10px !important;
-      margin-bottom: 8px !important;
+      padding: 13px !important;
+      margin-bottom: 10px !important;
       border: 1px solid #eadfd5;
-      border-radius: 12px;
+      border-radius: 16px;
       background: linear-gradient(145deg,#fff,#fffaf6);
-      box-shadow: 0 3px 9px rgba(55,38,24,.04);
-      font-size: 12px;
-      line-height: 1.35 !important;
+      box-shadow: 0 4px 14px rgba(55,38,24,.05);
       color: #382d25;
     }
 
     #purchaseHistory .purchase-history-layout {
-      display: grid !important;
-      grid-template-columns: minmax(0,1fr) auto;
-      align-items: center;
-      gap: 8px;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 12px;
     }
 
     #purchaseHistory .purchase-history-details {
+      flex: 1;
       min-width: 0;
-      font-size: 11px !important;
-      line-height: 1.4 !important;
+      font-size: 13px !important;
+      line-height: 1.65 !important;
     }
 
     #purchaseHistory .purchase-history-details > div {
@@ -941,36 +941,36 @@
     }
 
     #purchaseHistory .purchase-history-details > div:first-child {
-      font-size: 13px !important;
+      font-size: 15px !important;
       font-weight: 700;
       color: #d85e32;
       margin-bottom: 3px !important;
     }
 
     #purchaseHistory .purchase-history-side {
+      flex: 0 0 auto;
       display: flex;
       flex-direction: column;
       align-items: flex-end;
       justify-content: center;
-      gap: 6px;
-      white-space: nowrap;
+      gap: 10px;
     }
 
     #purchaseHistory .purchase-history-total {
-      font-size: 13px;
+      font-size: 18px;
       font-weight: 750;
       color: #d85e32;
+      white-space: nowrap;
     }
 
     #purchaseHistory .history-actions {
       display: flex;
-      justify-content: flex-end;
       align-items: center;
-      gap: 6px;
+      justify-content: flex-end;
+      gap: 8px;
     }
 
-    #purchaseHistory .history-actions .purchase-edit-btn,
-    #purchaseHistory .history-actions .purchase-delete-btn {
+    #purchaseHistory .history-actions button {
       font-family: inherit;
       cursor: pointer;
     }
@@ -979,16 +979,26 @@
     #purchaseHistory .item textarea {
       width: 100%;
       box-sizing: border-box;
-      margin: 4px 0;
+      margin: 5px 0;
       font-family: inherit;
-      font-size: 13px;
-      border-radius: 9px;
+      font-size: 14px;
+      border-radius: 10px;
     }
 
     #purchaseHistory .item textarea {
-      min-height: 55px;
+      min-height: 65px;
+      resize: vertical;
     }
 
+    @media (max-width: 380px) {
+      #purchaseHistory .purchase-history-layout {
+        gap: 7px;
+      }
+
+      #purchaseHistory .purchase-history-total {
+        font-size: 15px;
+      }
+    }
 
 
   </style>
