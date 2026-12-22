@@ -1396,13 +1396,66 @@ function salesData(form)     { return getFormData(form); }
 function purchaseData(form)  { return getFormData(form); }
 
 
+function showAppConfirm(message, type = 'edit') {
+  return new Promise(resolve => {
+    const overlay = document.getElementById('appConfirmOverlay');
+    const icon = document.getElementById('appConfirmIcon');
+    const title = document.getElementById('appConfirmTitle');
+    const text = document.getElementById('appConfirmMessage');
+    const cancel = document.getElementById('appConfirmCancel');
+    const ok = document.getElementById('appConfirmOK');
+
+    const isDelete = type === 'delete';
+
+    title.textContent = isDelete
+      ? 'ยืนยันการลบ'
+      : 'ยืนยันการแก้ไข';
+
+    icon.textContent = isDelete ? '!' : '✓';
+    icon.classList.toggle('delete', isDelete);
+    text.textContent = message;
+
+    ok.textContent = isDelete ? 'ยืนยันการลบ' : 'ยืนยันการแก้ไข';
+    ok.classList.toggle('delete', isDelete);
+
+    overlay.classList.add('active');
+
+    function close(result) {
+      overlay.classList.remove('active');
+      ok.removeEventListener('click', onOK);
+      cancel.removeEventListener('click', onCancel);
+      overlay.removeEventListener('click', onBackdrop);
+      document.removeEventListener('keydown', onEscape);
+      resolve(result);
+    }
+
+    function onOK() {
+      close(true);
+    }
+
+    function onCancel() {
+      close(false);
+    }
+
+    function onBackdrop(event) {
+      if (event.target === overlay) close(false);
+    }
+
+    function onEscape(event) {
+      if (event.key === 'Escape') close(false);
+    }
+
+    ok.addEventListener('click', onOK);
+    cancel.addEventListener('click', onCancel);
+    overlay.addEventListener('click', onBackdrop);
+    document.addEventListener('keydown', onEscape);
+  });
+}
+
 
 // ================================
 // ระบบซื้อวัตถุดิบหลายรายการ
 // ================================
-
-
-
 function addPurchaseRow() {
   const container = document.getElementById('purchaseItems');
 
