@@ -1265,6 +1265,7 @@ function purchaseData(form)  { return getFormData(form); }
 // ================================
 
 
+
 function addPurchaseRow() {
   const container = document.getElementById('purchaseItems');
 
@@ -1274,23 +1275,23 @@ function addPurchaseRow() {
 
   const row = document.createElement('div');
   row.className = 'purchase-row';
+  row.dataset.hasBeenCollapsed = 'false';
 
   const rowNumber = container.querySelectorAll('.purchase-row').length + 1;
 
   const header = document.createElement('div');
-  header.style.cssText =
-    'display:flex;align-items:center;gap:8px;';
-
-  const summaryButton = document.createElement('div');
-  summaryButton.style.cssText = 'flex:1;min-width:0;';
+  header.style.cssText = 'display:flex;align-items:center;gap:8px;';
 
   const summary = document.createElement('div');
   summary.className = 'purchase-summary';
+  summary.style.flex = '1';
+  summary.style.minWidth = '0';
 
   const edit = document.createElement('button');
   edit.type = 'button';
   edit.className = 'purchase-edit-btn';
   edit.textContent = '✏️ แก้ไข';
+  edit.hidden = true;
 
   const remove = document.createElement('button');
   remove.type = 'button';
@@ -1372,7 +1373,7 @@ function addPurchaseRow() {
     const sum = money(
       Math.round(
         ((Number(quantity.value) || 0) *
-        (Number(price.value) || 0) + Number.EPSILON) * 100
+        (Number(price.value) || 0)) * 100
       ) / 100
     );
 
@@ -1392,17 +1393,73 @@ function addPurchaseRow() {
     summary.appendChild(line);
   }
 
+  function getSnapshot() {
+    return {
+      material: material.value,
+      quantity: quantity.value,
+      price: price.value,
+      vendor: vendor.value,
+      note: note.value
+    };
+  }
+
+  function restoreSnapshot(data) {
+    material.value = data.material;
+    quantity.value = data.quantity;
+    price.value = data.price;
+    vendor.value = data.vendor;
+    note.value = data.note;
+
+    total.value = money(
+      (Number(quantity.value) || 0) *
+      (Number(price.value) || 0)
+    );
+
+    updateSummary();
+    updatePurchaseGrandTotal();
+  }
+
   edit.onclick = () => {
+    if (row.dataset.editing === 'true') {
+      const confirmed = confirm(
+        'ต้องการบันทึกการแก้ไขรายการนี้ใช่หรือไม่?'
+      );
+
+      if (confirmed) {
+        row.dataset.editing = 'false';
+        edit.textContent = '✏️ แก้ไข';
+        updateSummary();
+        setPurchaseRowExpanded(row, false);
+      } else {
+        restoreSnapshot(row._originalData);
+        row.dataset.editing = 'false';
+        edit.textContent = '✏️ แก้ไข';
+        setPurchaseRowExpanded(row, false);
+      }
+
+      return;
+    }
+
     container.querySelectorAll('.purchase-row').forEach(other => {
       if (other !== row) {
         setPurchaseRowExpanded(other, false);
       }
     });
 
+    row._originalData = getSnapshot();
+    row.dataset.editing = 'true';
+    edit.textContent = '✓ เสร็จสิ้นการแก้ไข';
+
     setPurchaseRowExpanded(row, true);
   };
 
   remove.onclick = () => {
+    const confirmed = confirm(
+      'คุณต้องการลบรายการวัตถุดิบนี้ใช่หรือไม่?'
+    );
+
+    if (!confirmed) return;
+
     row.remove();
     updatePurchaseGrandTotal();
   };
@@ -1415,6 +1472,7 @@ function addPurchaseRow() {
         total.value = money(Math.round(q * p * 100) / 100);
         updatePurchaseGrandTotal();
       }
+
       updateSummary();
     });
 
@@ -1428,8 +1486,7 @@ function addPurchaseRow() {
   details.appendChild(createField('ร้านค้า/ผู้ขาย', vendor));
   details.appendChild(createField('หมายเหตุ', note));
 
-  summaryButton.appendChild(summary);
-  header.appendChild(summaryButton);
+  header.appendChild(summary);
   header.appendChild(edit);
   header.appendChild(remove);
 
@@ -1444,25 +1501,37 @@ function addPurchaseRow() {
 }
 
 
-// เปิดหรือย่อรายละเอียดพร้อม Animation
+// จัดการการเปิดและย่อรายการ
 function setPurchaseRowExpanded(row, expanded) {
   const details = row.querySelector('.purchase-details');
+  const edit = row.querySelector('.purchase-edit-btn');
+
   if (!details) return;
 
-  if (expanded) {
+  if (!expanded) {
+    row.dataset.hasBeenCollapsed = 'true';
+    details.classList.remove('purchase-opening', 'purchase-open');
+    details.classList.add('purchase-collapsed');
+
+    if (edit) {
+      edit.hidden = false;
+      edit.textContent = '✏️ แก้ไข';
+    }
+  } else {
     details.classList.remove('purchase-collapsed');
     details.classList.add('purchase-opening');
+
+    if (edit) {
+      edit.hidden = row.dataset.editing !== 'true';
+    }
 
     requestAnimationFrame(() => {
       details.classList.remove('purchase-opening');
       details.classList.add('purchase-open');
     });
-  } else {
-    details.classList.remove('purchase-opening');
-    details.classList.remove('purchase-open');
-    details.classList.add('purchase-collapsed');
   }
 }
+
 
 
 
