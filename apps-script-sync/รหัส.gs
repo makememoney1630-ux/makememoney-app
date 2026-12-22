@@ -21,7 +21,13 @@ function doGet() {
 }
 
 function db() {
-  return SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
+  const ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
+
+  if (ss.getSpreadsheetTimeZone() !== 'Asia/Bangkok') {
+    ss.setSpreadsheetTimeZone('Asia/Bangkok');
+  }
+
+  return ss;
 }
 
 function sheet(key) {
