@@ -2796,6 +2796,26 @@ function loadSalesHistory() {
         const detail = document.createElement('div');
         detail.textContent = 'ยอดขายหน้าร้าน';
 
+        const date = document.createElement('div');
+
+        const dateParts = String(record.date).split('-');
+
+        const historyDate = new Date(
+          Number(dateParts[0]),
+          Number(dateParts[1]) - 1,
+          Number(dateParts[2])
+        );
+
+        date.textContent = 'วันที่: ' +
+          historyDate.toLocaleDateString('th-TH', {
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric'
+          });
+
+        date.style.fontSize = '12px';
+        date.style.color = '#888';
+
         const amount = document.createElement('div');
         amount.className = 'purchase-history-total';
         amount.textContent =
