@@ -908,52 +908,43 @@
     }
 
 
-    /* ===== Purchase History - Reference Layout ===== */
+    /* ===== Purchase History - Batch Layout ===== */
 
-    #purchaseHistory .item {
+    #purchaseHistory .purchase-batch-card {
       display: block !important;
       padding: 13px !important;
-      margin-bottom: 10px !important;
+      margin-bottom: 12px !important;
       border: 1px solid #eadfd5;
       border-radius: 16px;
       background: linear-gradient(145deg,#fff,#fffaf6);
       box-shadow: 0 4px 14px rgba(55,38,24,.05);
       color: #382d25;
+      overflow: hidden;
     }
 
-    #purchaseHistory .purchase-history-layout {
-      display: flex !important;
-      align-items: center !important;
-      justify-content: space-between !important;
-      gap: 12px;
-    }
-
-    #purchaseHistory .purchase-history-details {
-      flex: 1;
-      min-width: 0;
-      font-size: 13px !important;
-      line-height: 1.65 !important;
-    }
-
-    #purchaseHistory .purchase-history-details > div {
-      margin: 0 !important;
-      overflow-wrap: anywhere;
-    }
-
-    #purchaseHistory .purchase-history-details > div:first-child {
-      font-size: 15px !important;
-      font-weight: 700;
-      color: #d85e32;
-      margin-bottom: 3px !important;
-    }
-
-    #purchaseHistory .purchase-history-side {
-      flex: 0 0 auto;
+    #purchaseHistory .purchase-batch-header {
       display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      justify-content: center;
+      align-items: center;
+      justify-content: space-between;
       gap: 10px;
+      padding-bottom: 11px;
+      border-bottom: 1px solid #f0e4da;
+    }
+
+    #purchaseHistory .purchase-batch-heading {
+      min-width: 0;
+    }
+
+    #purchaseHistory .purchase-batch-heading > div:first-child {
+      font-size: 15px;
+      font-weight: 750;
+      color: #d85e32;
+    }
+
+    #purchaseHistory .purchase-batch-date {
+      margin-top: 3px;
+      font-size: 12px;
+      color: #88796e;
     }
 
     #purchaseHistory .purchase-history-total {
@@ -963,42 +954,134 @@
       white-space: nowrap;
     }
 
-    #purchaseHistory .history-actions {
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 8px;
+    #purchaseHistory .purchase-batch-items {
+      padding-top: 8px;
     }
 
-    #purchaseHistory .history-actions button {
+    #purchaseHistory .purchase-swipe-area {
+      position: relative;
+      overflow: hidden;
+      border-bottom: 1px solid #f1e9e2;
+    }
+
+    #purchaseHistory .purchase-swipe-delete {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 105px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #e85b50;
+    }
+
+    #purchaseHistory .purchase-row-delete-btn {
+      border: 0;
+      border-radius: 9px;
+      padding: 9px 10px;
+      color: white;
+      background: #d94339;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    #purchaseHistory .purchase-swipe-content {
+      position: relative;
+      z-index: 1;
+      padding: 10px 5px;
+      background: #fff;
+      transform: translateX(0);
+      transition: transform .38s ease;
+      touch-action: pan-y;
+    }
+
+    #purchaseHistory .purchase-swipe-content.swiped {
+      transform: translateX(-105px);
+    }
+
+    #purchaseHistory .purchase-history-details {
+      min-width: 0;
+      font-size: 13px;
+      line-height: 1.65;
+    }
+
+    #purchaseHistory .purchase-history-details > div {
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+
+    #purchaseHistory .purchase-history-details > div:first-child {
+      margin-bottom: 3px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #d85e32;
+    }
+
+    #purchaseHistory .purchase-item-total {
+      margin-top: 4px !important;
+      text-align: right;
+      font-size: 14px;
+      font-weight: 700;
+      color: #d85e32;
+    }
+
+    #purchaseHistory .purchase-batch-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      padding-top: 11px;
+    }
+
+    #purchaseHistory .purchase-batch-actions button,
+    #purchaseHistory .purchase-batch-edit-item button {
       font-family: inherit;
       cursor: pointer;
     }
 
-    #purchaseHistory .item input,
-    #purchaseHistory .item textarea {
-      width: 100%;
-      box-sizing: border-box;
-      margin: 5px 0;
-      font-family: inherit;
+    #purchaseHistory .purchase-batch-edit-item {
+      padding: 10px 0;
+      border-bottom: 1px solid #f1e9e2;
       font-size: 14px;
-      border-radius: 10px;
+      font-weight: 700;
+      color: #d85e32;
     }
 
-    #purchaseHistory .item textarea {
-      min-height: 65px;
+    #purchaseHistory .purchase-batch-edit-item input,
+    #purchaseHistory .purchase-batch-edit-item textarea {
+      display: block;
+      width: 100%;
+      box-sizing: border-box;
+      margin: 7px 0;
+      padding: 10px;
+      border: 1px solid #e5d8ce;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 14px;
+      color: #382d25;
+    }
+
+    #purchaseHistory .purchase-batch-edit-item textarea {
+      min-height: 60px;
       resize: vertical;
     }
 
-    @media (max-width: 380px) {
-      #purchaseHistory .purchase-history-layout {
-        gap: 7px;
-      }
+    #purchaseHistory .purchase-batch-actions button:disabled {
+      opacity: .55;
+      cursor: not-allowed;
+    }
 
+    @media (max-width: 380px) {
       #purchaseHistory .purchase-history-total {
         font-size: 15px;
       }
+
+      #purchaseHistory .purchase-batch-card {
+        padding: 10px !important;
+      }
     }
+
 
 
     /* ===== Expense History - Match Purchase Layout ===== */
