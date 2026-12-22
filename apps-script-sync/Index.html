@@ -908,6 +908,102 @@
     }
 
 
+    /* ===== การ์ดประวัติซื้อวัตถุดิบ ===== */
+
+    #purchaseHistory .item {
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(145deg,#fff,#fffaf6);
+      border: 1px solid #eadfd5;
+      border-radius: 16px;
+      padding: 12px 13px;
+      margin-bottom: 10px;
+      box-shadow: 0 4px 14px rgba(55,38,24,.05);
+      font-size: 13px;
+      line-height: 1.6;
+      color: #382d25;
+    }
+
+    #purchaseHistory .purchase-history-layout {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    #purchaseHistory .purchase-history-details {
+      flex: 1;
+      min-width: 0;
+    }
+
+    #purchaseHistory .purchase-history-details > div {
+      margin-bottom: 3px;
+      overflow-wrap: anywhere;
+    }
+
+    #purchaseHistory .purchase-history-details > div:first-child {
+      font-size: 15px;
+      font-weight: 750;
+      color: #d85e32;
+      margin-bottom: 6px;
+    }
+
+    #purchaseHistory .purchase-history-side {
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    #purchaseHistory .purchase-history-total {
+      font-size: 15px;
+      font-weight: 750;
+      color: #d85e32;
+      white-space: nowrap;
+    }
+
+    #purchaseHistory .history-actions {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 6px;
+    }
+
+    #purchaseHistory .history-actions button {
+      font-family: inherit;
+      font-size: 12px;
+      padding: 7px 9px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+
+    #purchaseHistory .item input,
+    #purchaseHistory .item textarea {
+      width: 100%;
+      box-sizing: border-box;
+      margin: 5px 0;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 14px;
+    }
+
+    #purchaseHistory .item textarea {
+      min-height: 65px;
+      resize: vertical;
+    }
+
+    @media (max-width: 380px) {
+      #purchaseHistory .purchase-history-layout {
+        gap: 7px;
+      }
+
+      #purchaseHistory .purchase-history-total {
+        font-size: 14px;
+      }
+    }
+
+
   </style>
 </head>
 
