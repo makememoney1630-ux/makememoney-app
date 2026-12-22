@@ -1301,31 +1301,6 @@
     .stock-check-card.is-over { background: #fff8e8; border-color: #f1e0b7; }
     .stock-check-card.is-unchecked { background: #fff; }
 
-    .stock-check-card.is-checked {
-      background: #f7faf7;
-      border-color: #e0e9df;
-      opacity: .72;
-    }
-
-    .stock-check-checked-badge {
-      display: inline-block;
-      margin-left: 7px;
-      padding: 2px 7px;
-      border-radius: 999px;
-      background: #e3f2e2;
-      color: #347b3d;
-      font-size: 10px;
-      font-weight: 750;
-      vertical-align: middle;
-      white-space: nowrap;
-    }
-
-    .stock-check-card.is-checked input:disabled {
-      background: #edf1ed;
-      color: #8a9389;
-      border-color: #e0e6df;
-    }
-
     .stock-check-name {
       min-height: 34px;
       margin-bottom: 7px;
@@ -2669,15 +2644,9 @@ function renderStockCheckItems() {
     card.appendChild(diff);
 
     if (item.alreadyChecked) {
-      card.classList.add('is-checked');
-      const checkedBadge = document.createElement('span');
-      checkedBadge.className = 'stock-check-checked-badge';
-      checkedBadge.textContent = 'ตรวจแล้ว';
-      name.appendChild(checkedBadge);
-
       const blocked = document.createElement('div');
       blocked.className = 'stock-check-blocked';
-      blocked.textContent = 'บันทึกผลตรวจแล้วในวันที่เลือก';
+      blocked.textContent = 'รายการนี้ตรวจแล้วในวันที่เลือก';
       card.appendChild(blocked);
       actualInput.disabled = true;
       if (!item.hasPrevious) {
