@@ -2573,42 +2573,43 @@ function getStockCheckData(selectedDate) {
     let previousRow = -1;
     let alreadyChecked = false;
     let hasLaterRecord = false;
-    const materialKey = item.name.trim().toLowerCase();
 
     stockRows.forEach((row, index) => {
       const recordDate = row[0];
       const recordName = String(row[1] || '').trim().toLowerCase();
-      if (!(recordDate instanceof Date) || recordName !== materialKey) return;
+      if (!(recordDate instanceof Date) || recordName !== item.name.trim().toLowerCase()) return;
 
       const recordDay = Utilities.formatDate(recordDate, timezone, 'yyyyMMdd');
-      const key = stockEventKey(recordDate, row[10]);
+      if (recordDay === targetDay) alreadyChecked = true;
 
-      if (recordDay === targetDay && key <= targetKey) alreadyChecked = true;
+      const key = stockEventKey(recordDate, row[10]);
       if (key > targetKey) {
         hasLaterRecord = true;
         return;
       }
 
-      if (
+      if (recordDay < targetDay && (
         previousKey === null ||
         key > previousKey ||
         (key === previousKey && CONFIG.DATA_START_ROW + index > previousRow)
-      ) {
+      )) {
         previous = row;
         previousKey = key;
         previousRow = CONFIG.DATA_START_ROW + index;
       }
     });
 
+    const fromDate = previous
+      ? Number(Utilities.formatDate(previous[0], timezone, 'yyyyMMdd'))
+      : null;
+    const toDate = Number(targetDay);
     const purchased = purchaseRows.reduce((sum, row) => {
       const purchaseDate = row[0];
       const purchaseName = String(row[1] || '').trim().toLowerCase();
-      if (!(purchaseDate instanceof Date) || purchaseName !== materialKey) return sum;
-
-      const purchaseKey = stockEventKey(purchaseDate, row[8]);
-      const afterPrevious = previousKey === null || purchaseKey > previousKey;
-      const beforeCurrent = purchaseKey <= targetKey;
-      return afterPrevious && beforeCurrent ? sum + (Number(row[2]) || 0) : sum;
+      if (!(purchaseDate instanceof Date) || purchaseName !== item.name.trim().toLowerCase()) return sum;
+      const purchaseDay = Number(Utilities.formatDate(purchaseDate, timezone, 'yyyyMMdd'));
+      const afterPrevious = fromDate === null || purchaseDay > fromDate;
+      return afterPrevious && purchaseDay <= toDate ? sum + (Number(row[2]) || 0) : sum;
     }, 0);
 
     const hasPrevious = !!previous;
@@ -2661,12 +2662,6 @@ function saveStockBatch(data) {
       ? sh.getRange(CONFIG.DATA_START_ROW, 1, last - CONFIG.DATA_START_ROW + 1, 11).getValues()
       : [];
 
-    const purchaseSheet = sheet('purchases');
-    const purchaseLast = purchaseSheet.getLastRow();
-    const purchaseRows = purchaseLast >= CONFIG.DATA_START_ROW
-      ? purchaseSheet.getRange(CONFIG.DATA_START_ROW, 1, purchaseLast - CONFIG.DATA_START_ROW + 1, 9).getValues()
-      : [];
-
     const seen = new Set();
     const prepared = data.items.map((row, index) => {
       const item = findInventory(row.material || row.code);
@@ -2679,7 +2674,7 @@ function saveStockBatch(data) {
       let previous = null;
       let previousKey = null;
       let previousRow = -1;
-      let alreadyChecked = false;
+      let sameDay = false;
       let hasLaterRecord = false;
 
       existingRows.forEach((record, i) => {
@@ -2688,45 +2683,50 @@ function saveStockBatch(data) {
         if (!(recordDate instanceof Date) || recordName !== keyName) return;
 
         const recordDay = Utilities.formatDate(recordDate, timezone, 'yyyyMMdd');
-        const key = stockEventKey(recordDate, record[10]);
+        if (recordDay === targetDay) sameDay = true;
 
-        if (recordDay === targetDay && key <= currentKey) alreadyChecked = true;
+        const key = stockEventKey(recordDate, record[10]);
         if (key > currentKey) {
           hasLaterRecord = true;
           return;
         }
 
-        if (
+        if (recordDay < targetDay && (
           previousKey === null ||
           key > previousKey ||
           (key === previousKey && CONFIG.DATA_START_ROW + i > previousRow)
-        ) {
+        )) {
           previous = record;
           previousKey = key;
           previousRow = CONFIG.DATA_START_ROW + i;
         }
       });
 
-      if (alreadyChecked) {
-        throw new Error('วัตถุดิบ ' + item.name + ' ตรวจสต๊อกในวันที่เลือกแล้ว ไม่สามารถบันทึกซ้ำได้');
+      if (sameDay) {
+        throw new Error('วัตถุดิบ ' + item.name + ' มีผลตรวจสต๊อกในวันนี้แล้ว ไม่สามารถตรวจซ้ำได้');
       }
       if (hasLaterRecord) {
         throw new Error('ไม่สามารถตรวจย้อนหลัง: ' + item.name + ' มีผลตรวจที่ใหม่กว่าวันที่เลือก');
       }
 
+      const purchaseSheet = sheet('purchases');
+      const purchaseLast = purchaseSheet.getLastRow();
+      const purchaseRows = purchaseLast >= CONFIG.DATA_START_ROW
+        ? purchaseSheet.getRange(CONFIG.DATA_START_ROW, 1, purchaseLast - CONFIG.DATA_START_ROW + 1, 9).getValues()
+        : [];
+      const previousDay = previous
+        ? Number(Utilities.formatDate(previous[0], timezone, 'yyyyMMdd'))
+        : null;
       const purchases = purchaseRows.reduce((sum, purchase) => {
         const purchaseDate = purchase[0];
         const purchaseName = String(purchase[1] || '').trim().toLowerCase();
-        if (!(purchaseDate instanceof Date) || purchaseName !== keyName) return sum;
-
-        const purchaseKey = stockEventKey(purchaseDate, purchase[8]);
-        const afterPrevious = previousKey === null || purchaseKey > previousKey;
-        const beforeCurrent = purchaseKey <= currentKey;
-        return afterPrevious && beforeCurrent
+        if (!(purchaseDate instanceof Date) || purchaseName !== item.name.trim().toLowerCase()) return sum;
+        const purchaseDay = Number(Utilities.formatDate(purchaseDate, timezone, 'yyyyMMdd'));
+        const afterPrevious = previousDay === null || purchaseDay > previousDay;
+        return afterPrevious && purchaseDay <= Number(targetDay)
           ? sum + (Number(purchase[2]) || 0)
           : sum;
       }, 0);
-
       const opening = previous
         ? Number(previous[4]) || 0
         : amount(row.opening, 'ยอดยกมาของ ' + item.name, true);
