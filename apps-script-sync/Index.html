@@ -907,73 +907,68 @@
       transform: translateY(2px);
     }
 
-
-
-    /* ===== การ์ดประวัติซื้อวัตถุดิบ ===== */
+    /* ===== Purchase History Compact Layout ===== */
 
     #purchaseHistory .item {
-      display: block;
-      background: linear-gradient(145deg,#fff,#fffaf6);
+      display: block !important;
+      padding: 8px 10px !important;
+      margin-bottom: 8px !important;
       border: 1px solid #eadfd5;
-      border-radius: 16px;
-      padding: 13px;
-      margin-bottom: 13px;
-      box-shadow: 0 4px 14px rgba(55,38,24,.06);
-      font-size: 13px;
-      line-height: 1.7;
+      border-radius: 12px;
+      background: linear-gradient(145deg,#fff,#fffaf6);
+      box-shadow: 0 3px 9px rgba(55,38,24,.04);
+      font-size: 12px;
+      line-height: 1.35 !important;
       color: #382d25;
     }
 
     #purchaseHistory .purchase-history-layout {
-      display: flex;
+      display: grid !important;
+      grid-template-columns: minmax(0,1fr) auto;
       align-items: center;
-      justify-content: space-between;
-      gap: 12px;
+      gap: 8px;
     }
 
     #purchaseHistory .purchase-history-details {
-      flex: 1;
       min-width: 0;
-      color: #382d25;
-      font-size: 13px;
-      line-height: 1.7;
+      font-size: 11px !important;
+      line-height: 1.4 !important;
     }
 
     #purchaseHistory .purchase-history-details > div {
-      margin-bottom: 2px;
+      margin: 0 !important;
       overflow-wrap: anywhere;
     }
 
     #purchaseHistory .purchase-history-details > div:first-child {
-      font-size: 14px;
+      font-size: 13px !important;
       font-weight: 700;
       color: #d85e32;
-      margin-bottom: 4px;
+      margin-bottom: 3px !important;
     }
 
     #purchaseHistory .purchase-history-side {
-      flex: 0 0 auto;
       display: flex;
       flex-direction: column;
       align-items: flex-end;
-      gap: 8px;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
     }
 
     #purchaseHistory .purchase-history-total {
-      font-size: 14px;
-      font-weight: 700;
+      font-size: 13px;
+      font-weight: 750;
       color: #d85e32;
-      white-space: nowrap;
     }
 
     #purchaseHistory .history-actions {
       display: flex;
       justify-content: flex-end;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
     }
 
-    /* ใช้ขนาดปุ่มมาตรฐานเดิม */
     #purchaseHistory .history-actions .purchase-edit-btn,
     #purchaseHistory .history-actions .purchase-delete-btn {
       font-family: inherit;
@@ -984,25 +979,14 @@
     #purchaseHistory .item textarea {
       width: 100%;
       box-sizing: border-box;
-      margin: 5px 0;
-      border-radius: 10px;
+      margin: 4px 0;
       font-family: inherit;
-      font-size: 14px;
+      font-size: 13px;
+      border-radius: 9px;
     }
 
     #purchaseHistory .item textarea {
-      min-height: 65px;
-      resize: vertical;
-    }
-
-    @media (max-width: 380px) {
-      #purchaseHistory .purchase-history-layout {
-        gap: 7px;
-      }
-
-      #purchaseHistory .purchase-history-total {
-        font-size: 13px;
-      }
+      min-height: 55px;
     }
 
 
