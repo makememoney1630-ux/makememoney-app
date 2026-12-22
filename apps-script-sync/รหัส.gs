@@ -1690,6 +1690,203 @@ function deleteTodayPurchase(rowNumber) {
 }
 
 
+// สร้างรหัสชุดจากเวลาบันทึกของรายการซื้อ
+function getPurchaseBatchKey_(record, rowNumber) {
+  const recordedAt = record[8];
+
+  if (recordedAt instanceof Date) {
+    return String(recordedAt.getTime());
+  }
+
+  if (recordedAt) {
+    const parsed = new Date(recordedAt);
+    if (!isNaN(parsed.getTime())) {
+      return String(parsed.getTime());
+    }
+    return String(recordedAt);
+  }
+
+  return 'old-' + rowNumber;
+}
+
+
+// แก้ไขรายการซื้อทั้งชุด
+function updateTodayPurchaseBatch(data) {
+  if (!data || !Array.isArray(data.items) || data.items.length === 0) {
+    throw new Error('ไม่พบรายการที่ต้องการแก้ไข');
+  }
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+
+  try {
+    const sh = checkHeaders('purchases', [
+      'วันที่', 'วัตถุดิบ', 'จำนวนซื้อ', 'หน่วย',
+      'ราคาต่อหน่วย', 'ยอดซื้อรวม', 'ร้านค้า/ผู้ขาย',
+      'หมายเหตุ', 'เวลาบันทึก'
+    ]);
+
+    const timezone = Session.getScriptTimeZone();
+    const today = Utilities.formatDate(new Date(), timezone, 'yyyy-MM-dd');
+    const seenRows = new Set();
+
+    // ตรวจสอบทุกรายการก่อนแก้ไขจริง
+    const prepared = data.items.map((item, index) => {
+      const rowNumber = Number(item.row);
+
+      if (
+        !Number.isInteger(rowNumber) ||
+        rowNumber < CONFIG.DATA_START_ROW ||
+        rowNumber > sh.getLastRow() ||
+        seenRows.has(rowNumber)
+      ) {
+        throw new Error('ตำแหน่งรายการที่ ' + (index + 1) + ' ไม่ถูกต้อง');
+      }
+
+      seenRows.add(rowNumber);
+
+      const current = sh.getRange(rowNumber, 1, 1, 9).getValues()[0];
+
+      if (!current[0] || !current[1]) {
+        throw new Error('ไม่พบรายการซื้อบางรายการในชุดนี้');
+      }
+
+      if (getPurchaseBatchKey_(current, rowNumber) !== String(data.batchId)) {
+        throw new Error('รายการในชุดนี้มีการเปลี่ยนแปลง กรุณาโหลดประวัติใหม่');
+      }
+
+      const purchaseDate = current[0] instanceof Date
+        ? current[0]
+        : parseDate(current[0]);
+
+      const recordDay = Utilities.formatDate(
+        purchaseDate, timezone, 'yyyy-MM-dd'
+      );
+
+      if (recordDay !== today) {
+        throw new Error('แก้ไขได้เฉพาะรายการซื้อของวันนี้');
+      }
+
+      checkPurchaseStockImpact(current[1], purchaseDate);
+
+      const quantity = amount(item.quantity, 'จำนวนซื้อ', false);
+      const price = amount(item.price, 'ราคาต่อหน่วย', true);
+      const total = Math.round(
+        (quantity * price + Number.EPSILON) * 100
+      ) / 100;
+
+      return {
+        row: rowNumber,
+        quantity: quantity,
+        price: price,
+        total: total,
+        vendor: String(item.vendor || '').trim(),
+        note: String(item.note || '').trim()
+      };
+    });
+
+    prepared.forEach(item => {
+      sh.getRange(item.row, 3, 1, 1).setValue(item.quantity);
+      sh.getRange(item.row, 5, 1, 4).setValues([[
+        item.price,
+        item.total,
+        item.vendor,
+        item.note
+      ]]);
+    });
+
+    SpreadsheetApp.flush();
+
+    return {
+      success: true,
+      message: 'แก้ไขรายการซื้อทั้งชุดสำเร็จ'
+    };
+
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+
+// ลบรายการซื้อทั้งชุด
+function deleteTodayPurchaseBatch(data) {
+  if (!data || !Array.isArray(data.rows) || data.rows.length === 0) {
+    throw new Error('ไม่พบรายการที่ต้องการลบ');
+  }
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+
+  try {
+    const sh = checkHeaders('purchases', [
+      'วันที่', 'วัตถุดิบ', 'จำนวนซื้อ', 'หน่วย',
+      'ราคาต่อหน่วย', 'ยอดซื้อรวม', 'ร้านค้า/ผู้ขาย',
+      'หมายเหตุ', 'เวลาบันทึก'
+    ]);
+
+    const timezone = Session.getScriptTimeZone();
+    const today = Utilities.formatDate(new Date(), timezone, 'yyyy-MM-dd');
+    const seenRows = new Set();
+    const rowsToDelete = [];
+
+    // ตรวจสอบทุกรายการก่อนลบจริง
+    data.rows.forEach(rowValue => {
+      const rowNumber = Number(rowValue);
+
+      if (
+        !Number.isInteger(rowNumber) ||
+        rowNumber < CONFIG.DATA_START_ROW ||
+        rowNumber > sh.getLastRow() ||
+        seenRows.has(rowNumber)
+      ) {
+        throw new Error('ตำแหน่งรายการไม่ถูกต้อง');
+      }
+
+      seenRows.add(rowNumber);
+
+      const current = sh.getRange(rowNumber, 1, 1, 9).getValues()[0];
+
+      if (!current[0] || !current[1]) {
+        throw new Error('ไม่พบรายการซื้อบางรายการในชุดนี้');
+      }
+
+      if (getPurchaseBatchKey_(current, rowNumber) !== String(data.batchId)) {
+        throw new Error('รายการในชุดนี้มีการเปลี่ยนแปลง กรุณาโหลดประวัติใหม่');
+      }
+
+      const purchaseDate = current[0] instanceof Date
+        ? current[0]
+        : parseDate(current[0]);
+
+      const recordDay = Utilities.formatDate(
+        purchaseDate, timezone, 'yyyy-MM-dd'
+      );
+
+      if (recordDay !== today) {
+        throw new Error('ลบได้เฉพาะรายการซื้อของวันนี้');
+      }
+
+      checkPurchaseStockImpact(current[1], purchaseDate);
+      rowsToDelete.push(rowNumber);
+    });
+
+    rowsToDelete.forEach(rowNumber => {
+      sh.getRange(rowNumber, 1, 1, 9).clearContent();
+    });
+
+    SpreadsheetApp.flush();
+
+    return {
+      success: true,
+      message: 'ลบรายการซื้อทั้งชุดสำเร็จ'
+    };
+
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+
 function getTodayExpenseHistory() {
   const sh = checkHeaders('expenses', [
     'วันที่',
