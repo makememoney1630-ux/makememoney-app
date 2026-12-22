@@ -1410,7 +1410,6 @@ function deleteTodaySales(rowNumber) {
 }
 
 
-
 function getTodayPurchaseHistory() {
   const sh = checkHeaders('purchases', [
     'วันที่',
@@ -1445,7 +1444,7 @@ function getTodayPurchaseHistory() {
   const result = [];
 
   values.forEach((row, index) => {
-    if (!row[0]) return;
+    if (!row[0] || !row[1]) return;
 
     const parsedDate = row[0] instanceof Date
       ? row[0]
@@ -1459,8 +1458,27 @@ function getTodayPurchaseHistory() {
 
     if (dateKey !== today) return;
 
+    const recordedAt = row[8];
+    let batchId = '';
+
+    if (recordedAt instanceof Date) {
+      batchId = String(recordedAt.getTime());
+    } else if (recordedAt) {
+      const parsedTimestamp = new Date(recordedAt);
+
+      batchId = !isNaN(parsedTimestamp.getTime())
+        ? String(parsedTimestamp.getTime())
+        : String(recordedAt);
+    }
+
+    // รายการเก่าที่ไม่มีเวลาบันทึก ให้แยกเป็นคนละชุด
+    if (!batchId) {
+      batchId = 'old-' + (CONFIG.DATA_START_ROW + index);
+    }
+
     result.push({
       row: CONFIG.DATA_START_ROW + index,
+      batchId: batchId,
       date: dateKey,
       material: String(row[1] || ''),
       quantity: Number(row[2]) || 0,
