@@ -2495,163 +2495,335 @@ function loadPurchaseHistory() {
         return;
       }
 
+      // รวมรายการที่มี batchId เดียวกันเป็นชุดเดียว
+      const batches = new Map();
+
       records.forEach(record => {
-        const div = document.createElement('div');
-        div.className = 'item';
+        const key = record.batchId || ('old-' + record.row);
 
-        
-        const layout = document.createElement('div');
-        layout.className = 'purchase-history-layout';
+        if (!batches.has(key)) {
+          batches.set(key, {
+            batchId: key,
+            date: record.date,
+            items: []
+          });
+        }
 
-        const details = document.createElement('div');
-        details.className = 'purchase-history-details';
+        batches.get(key).items.push(record);
+      });
 
-        const material = document.createElement('div');
-        material.textContent = record.material;
+      batches.forEach(batch => {
+        const card = document.createElement('div');
+        card.className = 'item purchase-batch-card';
 
-        const quantity = document.createElement('div');
-        quantity.textContent =
-          'จำนวนซื้อ: ' +
-          Number(record.quantity).toLocaleString('th-TH') +
-          ' ' + record.unit;
+        const header = document.createElement('div');
+        header.className = 'purchase-batch-header';
 
-        const price = document.createElement('div');
-        price.textContent =
-          'ราคาต่อหน่วย: ' +
-          Number(record.price).toLocaleString('th-TH', {
+        const heading = document.createElement('div');
+        heading.className = 'purchase-batch-heading';
+
+        const title = document.createElement('div');
+        title.textContent = 'รายการซื้อวัตถุดิบ';
+
+        const date = document.createElement('div');
+        date.className = 'purchase-batch-date';
+
+        const dateParts = String(batch.date || '').split('-');
+        date.textContent = dateParts.length === 3
+          ? dateParts[2] + '/' + dateParts[1] + '/' + dateParts[0]
+          : batch.date;
+
+        heading.appendChild(title);
+        heading.appendChild(date);
+
+        const batchTotal = document.createElement('div');
+        batchTotal.className = 'purchase-history-total';
+
+        const totalAmount = () => batch.items.reduce(
+          (sum, item) => sum + Number(item.total || 0), 0
+        );
+
+        const updateTotal = () => {
+          batchTotal.textContent = totalAmount().toLocaleString('th-TH', {
             minimumFractionDigits: 2,
             maximumFractionDigits: 2
           }) + ' บาท';
+        };
 
-        const total = document.createElement('div');
-        total.className = 'purchase-history-total';
-        total.textContent =
-          Number(record.total).toLocaleString('th-TH', {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2
-          }) + ' บาท';
+        updateTotal();
 
-        const vendor = document.createElement('div');
-        vendor.textContent =
-          'ร้านค้า/ผู้ขาย: ' + (record.vendor || '-');
+        header.appendChild(heading);
+        header.appendChild(batchTotal);
 
-        const note = document.createElement('div');
-        note.textContent = 'หมายเหตุ: ' + (record.note || '-');
-
-        details.appendChild(material);
-        details.appendChild(quantity);
-        details.appendChild(price);
-        details.appendChild(vendor);
-        details.appendChild(note);
-
-        const side = document.createElement('div');
-        side.className = 'purchase-history-side';
+        const itemList = document.createElement('div');
+        itemList.className = 'purchase-batch-items';
 
         const actions = document.createElement('div');
-        actions.className = 'history-actions';
+        actions.className = 'history-actions purchase-batch-actions';
 
         const editButton = document.createElement('button');
         editButton.type = 'button';
-        editButton.textContent = 'แก้ไข';
+        editButton.textContent = 'แก้ไขทั้งชุด';
         editButton.className = 'purchase-edit-btn';
 
-        const deleteButton = document.createElement('button');
-        deleteButton.type = 'button';
-        deleteButton.textContent = 'ลบ';
-        deleteButton.className = 'purchase-delete-btn';
+        const deleteBatchButton = document.createElement('button');
+        deleteBatchButton.type = 'button';
+        deleteBatchButton.textContent = 'ลบทั้งชุด';
+        deleteBatchButton.className = 'purchase-delete-btn';
 
         actions.appendChild(editButton);
-        actions.appendChild(deleteButton);
+        actions.appendChild(deleteBatchButton);
 
-        side.appendChild(total);
-        side.appendChild(actions);
+        // สร้างแถววัตถุดิบแต่ละรายการ
+        const renderItems = () => {
+          itemList.innerHTML = '';
 
-        layout.appendChild(details);
-        layout.appendChild(side);
-        div.appendChild(layout);
+          batch.items.forEach(record => {
+            const swipeArea = document.createElement('div');
+            swipeArea.className = 'purchase-swipe-area';
 
+            const deleteSide = document.createElement('div');
+            deleteSide.className = 'purchase-swipe-delete';
 
-        // ================================
-        // แก้ไขรายการซื้อ
-        // ================================
+            const rowDeleteButton = document.createElement('button');
+            rowDeleteButton.type = 'button';
+            rowDeleteButton.textContent = 'ลบรายการนี้';
+            rowDeleteButton.className = 'purchase-row-delete-btn';
+
+            deleteSide.appendChild(rowDeleteButton);
+
+            const rowContent = document.createElement('div');
+            rowContent.className = 'purchase-swipe-content';
+
+            const details = document.createElement('div');
+            details.className = 'purchase-history-details';
+
+            const material = document.createElement('div');
+            material.textContent = record.material;
+
+            const quantity = document.createElement('div');
+            quantity.textContent =
+              'จำนวนซื้อ: ' +
+              Number(record.quantity).toLocaleString('th-TH') +
+              ' ' + record.unit;
+
+            const price = document.createElement('div');
+            price.textContent =
+              'ราคาต่อหน่วย: ' +
+              Number(record.price).toLocaleString('th-TH', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+              }) + ' บาท';
+
+            const vendor = document.createElement('div');
+            vendor.textContent = 'ร้านค้า/ผู้ขาย: ' + (record.vendor || '-');
+
+            const note = document.createElement('div');
+            note.textContent = 'หมายเหตุ: ' + (record.note || '-');
+
+            const itemTotal = document.createElement('div');
+            itemTotal.className = 'purchase-item-total';
+            itemTotal.textContent =
+              Number(record.total).toLocaleString('th-TH', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+              }) + ' บาท';
+
+            details.appendChild(material);
+            details.appendChild(quantity);
+            details.appendChild(price);
+            details.appendChild(vendor);
+            details.appendChild(note);
+            details.appendChild(itemTotal);
+
+            rowContent.appendChild(details);
+            swipeArea.appendChild(deleteSide);
+            swipeArea.appendChild(rowContent);
+            itemList.appendChild(swipeArea);
+
+            // รองรับการปัดซ้ายบนมือถือ
+            let startX = 0;
+            let currentX = 0;
+
+            rowContent.addEventListener('touchstart', event => {
+              startX = event.touches[0].clientX;
+              currentX = startX;
+            }, { passive: true });
+
+            rowContent.addEventListener('touchmove', event => {
+              currentX = event.touches[0].clientX;
+            }, { passive: true });
+
+            rowContent.addEventListener('touchend', () => {
+              const distance = currentX - startX;
+
+              if (distance < -45) {
+                rowContent.classList.add('swiped');
+              } else if (distance > 45) {
+                rowContent.classList.remove('swiped');
+              }
+            });
+
+            rowDeleteButton.addEventListener('click', () => {
+              openAppModal({
+                title: 'ยืนยันการลบ',
+                message: 'ต้องการลบรายการ ' + record.material + ' ใช่หรือไม่?',
+                icon: '!',
+                showCancel: true,
+                confirmText: 'ยืนยันลบ',
+                cancelText: 'ยกเลิก',
+
+                onConfirm: () => {
+                  rowDeleteButton.disabled = true;
+                  rowDeleteButton.textContent = 'กำลังลบ...';
+
+                  google.script.run
+                    .withSuccessHandler(() => {
+                      loadPurchaseHistory();
+                      loadDashboard();
+                      loadData(false);
+
+                      openAppModal({
+                        title: 'ลบรายการสำเร็จ',
+                        message: 'ลบรายการวัตถุดิบเรียบร้อยแล้ว',
+                        icon: '✓',
+                        showCancel: false
+                      });
+                    })
+                    .withFailureHandler(error => {
+                      rowDeleteButton.disabled = false;
+                      rowDeleteButton.textContent = 'ลบรายการนี้';
+
+                      openAppModal({
+                        title: 'ลบไม่สำเร็จ',
+                        message: error.message || String(error),
+                        icon: '!',
+                        showCancel: false
+                      });
+                    })
+                    .deleteTodayPurchase(record.row);
+                }
+              });
+            });
+          });
+        };
+
+        renderItems();
+
+        // แก้ไขทั้งชุด
         editButton.addEventListener('click', () => {
-          const quantityInput = document.createElement('input');
-          quantityInput.type = 'number';
-          quantityInput.min = '0.01';
-          quantityInput.step = '0.01';
-          quantityInput.value = record.quantity;
-          quantityInput.placeholder = 'จำนวนซื้อ';
+          itemList.innerHTML = '';
+          editButton.disabled = true;
+          deleteBatchButton.disabled = true;
 
-          const priceInput = document.createElement('input');
-          priceInput.type = 'number';
-          priceInput.min = '0';
-          priceInput.step = '0.01';
-          priceInput.value = record.price;
-          priceInput.placeholder = 'ราคาต่อหน่วย';
+          const editRows = [];
 
-          const vendorInput = document.createElement('input');
-          vendorInput.type = 'text';
-          vendorInput.value = record.vendor || '';
-          vendorInput.placeholder = 'ร้านค้า/ผู้ขาย';
+          batch.items.forEach(record => {
+            const editItem = document.createElement('div');
+            editItem.className = 'purchase-batch-edit-item';
 
-          const noteInput = document.createElement('textarea');
-          noteInput.value = record.note || '';
-          noteInput.placeholder = 'หมายเหตุ';
+            const name = document.createElement('div');
+            name.textContent = record.material + ' (' + record.unit + ')';
+
+            const quantityInput = document.createElement('input');
+            quantityInput.type = 'number';
+            quantityInput.min = '0.01';
+            quantityInput.step = '0.01';
+            quantityInput.value = record.quantity;
+            quantityInput.placeholder = 'จำนวนซื้อ';
+
+            const priceInput = document.createElement('input');
+            priceInput.type = 'number';
+            priceInput.min = '0';
+            priceInput.step = '0.01';
+            priceInput.value = record.price;
+            priceInput.placeholder = 'ราคาต่อหน่วย';
+
+            const vendorInput = document.createElement('input');
+            vendorInput.type = 'text';
+            vendorInput.value = record.vendor || '';
+            vendorInput.placeholder = 'ร้านค้า/ผู้ขาย';
+
+            const noteInput = document.createElement('textarea');
+            noteInput.value = record.note || '';
+            noteInput.placeholder = 'หมายเหตุ';
+
+            editItem.appendChild(name);
+            editItem.appendChild(quantityInput);
+            editItem.appendChild(priceInput);
+            editItem.appendChild(vendorInput);
+            editItem.appendChild(noteInput);
+
+            itemList.appendChild(editItem);
+
+            editRows.push({
+              record,
+              quantityInput,
+              priceInput,
+              vendorInput,
+              noteInput
+            });
+          });
+
+          const editActions = document.createElement('div');
+          editActions.className = 'history-actions';
 
           const saveButton = document.createElement('button');
           saveButton.type = 'button';
-          saveButton.textContent = 'บันทึก';
-          saveButton.className = 'history-btn history-btn-edit';
+          saveButton.textContent = 'บันทึกการแก้ไข';
+          saveButton.className = 'purchase-edit-btn';
 
           const cancelButton = document.createElement('button');
           cancelButton.type = 'button';
           cancelButton.textContent = 'ยกเลิก';
-          cancelButton.className = 'history-btn history-btn-delete';
+          cancelButton.className = 'purchase-delete-btn';
 
-          const editActions = document.createElement('div');
-          editActions.className = 'history-actions';
           editActions.appendChild(saveButton);
           editActions.appendChild(cancelButton);
-
-          div.innerHTML = '';
-          div.appendChild(material);
-          div.appendChild(quantityInput);
-          div.appendChild(priceInput);
-          div.appendChild(vendorInput);
-          div.appendChild(noteInput);
-          div.appendChild(editActions);
+          itemList.appendChild(editActions);
 
           cancelButton.addEventListener('click', () => {
-            loadPurchaseHistory();
+            editButton.disabled = false;
+            deleteBatchButton.disabled = false;
+            renderItems();
           });
 
           saveButton.addEventListener('click', () => {
-            const quantityValue = quantityInput.value.trim();
-            const priceValue = priceInput.value.trim();
+            const items = [];
 
-            const quantityNumber = Number(quantityValue);
-            const priceNumber = Number(priceValue);
+            for (const row of editRows) {
+              const quantity = Number(row.quantityInput.value);
+              const price = Number(row.priceInput.value);
 
-            if (
-              quantityValue === '' ||
-              !Number.isFinite(quantityNumber) ||
-              quantityNumber <= 0 ||
-              priceValue === '' ||
-              !Number.isFinite(priceNumber) ||
-              priceNumber < 0
-            ) {
-              openAppModal({
-                title: 'ข้อมูลไม่ถูกต้อง',
-                message: 'กรุณากรอกจำนวนซื้อและราคาต่อหน่วยให้ถูกต้อง',
-                icon: '!',
-                showCancel: false
+              if (
+                row.quantityInput.value.trim() === '' ||
+                !Number.isFinite(quantity) ||
+                quantity <= 0 ||
+                row.priceInput.value.trim() === '' ||
+                !Number.isFinite(price) ||
+                price < 0
+              ) {
+                openAppModal({
+                  title: 'ข้อมูลไม่ถูกต้อง',
+                  message: 'กรุณาตรวจสอบจำนวนซื้อและราคาต่อหน่วยของทุกรายการ',
+                  icon: '!',
+                  showCancel: false
+                });
+                return;
+              }
+
+              items.push({
+                row: row.record.row,
+                quantity: quantity,
+                price: price,
+                vendor: row.vendorInput.value,
+                note: row.noteInput.value
               });
-              return;
             }
 
             openAppModal({
               title: 'ยืนยันการแก้ไข',
-              message: 'คุณต้องการบันทึกการแก้ไขรายการซื้อนี้หรือไม่?',
+              message: 'ต้องการบันทึกการแก้ไขรายการซื้อทั้งหมดในชุดนี้หรือไม่?',
               icon: '?',
               showCancel: true,
               confirmText: 'ยืนยัน',
@@ -2669,14 +2841,14 @@ function loadPurchaseHistory() {
 
                     openAppModal({
                       title: 'แก้ไขสำเร็จ',
-                      message: 'แก้ไขรายการซื้อวัตถุดิบเรียบร้อยแล้ว',
+                      message: 'แก้ไขรายการซื้อทั้งชุดเรียบร้อยแล้ว',
                       icon: '✓',
                       showCancel: false
                     });
                   })
                   .withFailureHandler(error => {
                     saveButton.disabled = false;
-                    saveButton.textContent = 'บันทึก';
+                    saveButton.textContent = 'บันทึกการแก้ไข';
 
                     openAppModal({
                       title: 'แก้ไขไม่สำเร็จ',
@@ -2685,32 +2857,30 @@ function loadPurchaseHistory() {
                       showCancel: false
                     });
                   })
-                  .updateTodayPurchase(record.row, {
-                    quantity: quantityNumber,
-                    price: priceNumber,
-                    vendor: vendorInput.value,
-                    note: noteInput.value
+                  .updateTodayPurchaseBatch({
+                    batchId: batch.batchId,
+                    items: items
                   });
               }
             });
           });
         });
 
-        // ================================
-        // ลบรายการซื้อ
-        // ================================
-        deleteButton.addEventListener('click', () => {
+        // ลบทั้งชุด
+        deleteBatchButton.addEventListener('click', () => {
           openAppModal({
-            title: 'ยืนยันการลบ',
-            message: 'คุณต้องการลบรายการซื้อนี้หรือไม่? การลบไม่สามารถย้อนกลับได้',
+            title: 'ยืนยันการลบทั้งชุด',
+            message: 'ต้องการลบรายการซื้อทั้งหมด ' +
+              batch.items.length +
+              ' รายการในชุดนี้ใช่หรือไม่? การลบไม่สามารถย้อนกลับได้',
             icon: '!',
             showCancel: true,
             confirmText: 'ยืนยันลบ',
             cancelText: 'ยกเลิก',
 
             onConfirm: () => {
-              deleteButton.disabled = true;
-              deleteButton.textContent = 'กำลังลบ...';
+              deleteBatchButton.disabled = true;
+              deleteBatchButton.textContent = 'กำลังลบ...';
 
               google.script.run
                 .withSuccessHandler(() => {
@@ -2719,15 +2889,15 @@ function loadPurchaseHistory() {
                   loadData(false);
 
                   openAppModal({
-                    title: 'ลบรายการสำเร็จ',
-                    message: 'ลบรายการซื้อวัตถุดิบเรียบร้อยแล้ว',
+                    title: 'ลบชุดรายการสำเร็จ',
+                    message: 'ลบรายการซื้อทั้งชุดเรียบร้อยแล้ว',
                     icon: '✓',
                     showCancel: false
                   });
                 })
                 .withFailureHandler(error => {
-                  deleteButton.disabled = false;
-                  deleteButton.textContent = 'ลบ';
+                  deleteBatchButton.disabled = false;
+                  deleteBatchButton.textContent = 'ลบทั้งชุด';
 
                   openAppModal({
                     title: 'ลบไม่สำเร็จ',
@@ -2736,23 +2906,18 @@ function loadPurchaseHistory() {
                     showCancel: false
                   });
                 })
-                .deleteTodayPurchase(record.row);
+                .deleteTodayPurchaseBatch({
+                  batchId: batch.batchId,
+                  rows: batch.items.map(item => item.row)
+                });
             }
           });
         });
 
-        actions.appendChild(editButton);
-        actions.appendChild(deleteButton);
-
-        div.appendChild(material);
-        div.appendChild(quantity);
-        div.appendChild(price);
-        div.appendChild(total);
-        div.appendChild(vendor);
-        div.appendChild(note);
-        div.appendChild(actions);
-
-        container.appendChild(div);
+        card.appendChild(header);
+        card.appendChild(itemList);
+        card.appendChild(actions);
+        container.appendChild(card);
       });
     })
     .withFailureHandler(error => {
