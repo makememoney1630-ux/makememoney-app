@@ -2301,6 +2301,13 @@ function loadPurchaseHistory() {
         const div = document.createElement('div');
         div.className = 'item';
 
+        
+        const layout = document.createElement('div');
+        layout.className = 'purchase-history-layout';
+
+        const details = document.createElement('div');
+        details.className = 'purchase-history-details';
+
         const material = document.createElement('div');
         material.textContent = record.material;
 
@@ -2319,8 +2326,8 @@ function loadPurchaseHistory() {
           }) + ' บาท';
 
         const total = document.createElement('div');
+        total.className = 'purchase-history-total';
         total.textContent =
-          'ยอดซื้อรวม: ' +
           Number(record.total).toLocaleString('th-TH', {
             minimumFractionDigits: 2,
             maximumFractionDigits: 2
@@ -2333,18 +2340,38 @@ function loadPurchaseHistory() {
         const note = document.createElement('div');
         note.textContent = 'หมายเหตุ: ' + (record.note || '-');
 
+        details.appendChild(material);
+        details.appendChild(quantity);
+        details.appendChild(price);
+        details.appendChild(vendor);
+        details.appendChild(note);
+
+        const side = document.createElement('div');
+        side.className = 'purchase-history-side';
+
         const actions = document.createElement('div');
         actions.className = 'history-actions';
 
         const editButton = document.createElement('button');
         editButton.type = 'button';
         editButton.textContent = 'แก้ไข';
-        editButton.className = 'history-btn history-btn-edit';
+        editButton.className = 'purchase-edit-btn';
 
         const deleteButton = document.createElement('button');
         deleteButton.type = 'button';
         deleteButton.textContent = 'ลบ';
-        deleteButton.className = 'history-btn history-btn-delete';
+        deleteButton.className = 'purchase-delete-btn';
+
+        actions.appendChild(editButton);
+        actions.appendChild(deleteButton);
+
+        side.appendChild(total);
+        side.appendChild(actions);
+
+        layout.appendChild(details);
+        layout.appendChild(side);
+        div.appendChild(layout);
+
 
         // ================================
         // แก้ไขรายการซื้อ
