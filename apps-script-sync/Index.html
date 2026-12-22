@@ -1608,11 +1608,12 @@ function addPurchaseRow() {
     updateSummary();
     updatePurchaseGrandTotal();
   }
-
-  edit.onclick = () => {
+  
+  edit.onclick = async () => {
     if (row.dataset.editing === 'true') {
-      const confirmed = confirm(
-        'ต้องการบันทึกการแก้ไขรายการนี้ใช่หรือไม่?'
+      const confirmed = await showAppConfirm(
+        'ต้องการบันทึกการแก้ไขรายการนี้ใช่หรือไม่?',
+        'edit'
       );
 
       if (confirmed) {
@@ -1643,9 +1644,10 @@ function addPurchaseRow() {
     setPurchaseRowExpanded(row, true);
   };
 
-  remove.onclick = () => {
-    const confirmed = confirm(
-      'คุณต้องการลบรายการวัตถุดิบนี้ใช่หรือไม่?'
+  remove.onclick = async () => {
+    const confirmed = await showAppConfirm(
+      'คุณต้องการลบรายการวัตถุดิบนี้ใช่หรือไม่?',
+      'delete'
     );
 
     if (!confirmed) return;
