@@ -771,6 +771,41 @@
     }
 
 
+    .purchase-details {
+      transition:
+        max-height .7s cubic-bezier(.22,1,.36,1),
+        opacity .65s ease,
+        transform .7s cubic-bezier(.22,1,.36,1),
+        margin .7s ease !important;
+    }
+
+    .purchase-details.purchase-collapsed {
+      max-height: 0 !important;
+      opacity: 0;
+      transform: translateY(-12px);
+      pointer-events: none;
+    }
+
+    .purchase-details.purchase-opening {
+      opacity: 0;
+      transform: translateY(-12px);
+    }
+
+    .purchase-details.purchase-open {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .purchase-edit-btn {
+      transition: all .3s ease;
+    }
+
+    .purchase-edit-btn[hidden] {
+      display: none !important;
+    }
+
+
+
   </style>
 </head>
 
