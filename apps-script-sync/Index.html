@@ -1985,6 +1985,15 @@ function submitForm(event, fn, dataFn) {
         });
       }
 
+      if (fn === 'saveSales') {
+        openAppModal({
+          title: 'บันทึกสำเร็จ',
+          message: 'บันทึกรายรับเรียบร้อยแล้ว',
+          icon: '✓',
+          confirmText: 'ตกลง'
+        });
+      }
+      
       form.reset();
 
       if (fn === 'saveInventory') {
