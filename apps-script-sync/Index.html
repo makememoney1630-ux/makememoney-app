@@ -805,6 +805,108 @@
     }
 
 
+    .app-confirm-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(35,25,18,.42);
+      backdrop-filter: blur(5px);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity .3s ease, visibility .3s ease;
+    }
+
+    .app-confirm-overlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .app-confirm-box {
+      width: 100%;
+      max-width: 360px;
+      padding: 27px 23px;
+      border-radius: 23px;
+      background: #fff;
+      text-align: center;
+      box-shadow: 0 20px 65px rgba(0,0,0,.2);
+      transform: translateY(20px) scale(.96);
+      transition: transform .35s cubic-bezier(.22,1,.36,1);
+    }
+
+    .app-confirm-overlay.active .app-confirm-box {
+      transform: translateY(0) scale(1);
+    }
+
+    .app-confirm-icon {
+      width: 58px;
+      height: 58px;
+      margin: 0 auto 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 19px;
+      background: #fff0e7;
+      color: #e96736;
+      font-size: 28px;
+      font-weight: 800;
+    }
+
+    .app-confirm-icon.delete {
+      background: #fff0ef;
+      color: #d94b4b;
+    }
+
+    .app-confirm-box h3 {
+      margin: 0 0 10px;
+      color: #302820;
+      font-size: 19px;
+    }
+
+    .app-confirm-box p {
+      margin: 0 0 23px;
+      color: #81766d;
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    .app-confirm-actions {
+      display: flex;
+      gap: 11px;
+    }
+
+    .app-confirm-actions button {
+      flex: 1;
+      border: 0;
+      border-radius: 12px;
+      padding: 13px 10px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .app-confirm-cancel {
+      background: #f3f0ed;
+      color: #665c53;
+    }
+
+    .app-confirm-ok {
+      background: linear-gradient(135deg,#ed6938,#ff9d5c);
+      color: white;
+      box-shadow: 0 4px 0 #c94f28;
+    }
+
+    .app-confirm-ok.delete {
+      background: linear-gradient(135deg,#d94b4b,#f07870);
+      box-shadow: 0 4px 0 #b83b3b;
+    }
+
+    .app-confirm-actions button:active {
+      transform: translateY(2px);
+    }
+
 
   </style>
 </head>
@@ -3136,5 +3238,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
 });
 </script>
+
+
+<div id="appConfirmOverlay" class="app-confirm-overlay">
+  <div class="app-confirm-box">
+    <div id="appConfirmIcon" class="app-confirm-icon">?</div>
+    <h3 id="appConfirmTitle">ยืนยันรายการ</h3>
+    <p id="appConfirmMessage"></p>
+    <div class="app-confirm-actions">
+      <button type="button" id="appConfirmCancel"
+        class="app-confirm-cancel">ยกเลิก</button>
+      <button type="button" id="appConfirmOK"
+        class="app-confirm-ok">ยืนยัน</button>
+    </div>
+  </div>
+</div>
+
+
 </body>
 </html>
