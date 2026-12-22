@@ -2618,9 +2618,9 @@ function getStockCheckData(selectedDate) {
       }
     });
 
-    const fromDate = previousKey === null
-      ? null
-      : Number(String(previousKey).substring(0, 8));
+    const fromDate = previous
+      ? Number(Utilities.formatDate(previous[0], timezone, 'yyyyMMdd'))
+      : null;
     const toDate = Number(targetDay);
     const purchased = purchaseRows.reduce((sum, row) => {
       const purchaseDate = row[0];
@@ -2728,7 +2728,24 @@ function saveStockBatch(data) {
         throw new Error('ไม่สามารถตรวจย้อนหลัง: ' + item.name + ' มีผลตรวจที่ใหม่กว่าวันที่เลือก');
       }
 
-      const purchases = getPurchasesBetween(item.name, previousKey, currentKey);
+      const purchaseSheet = sheet('purchases');
+      const purchaseLast = purchaseSheet.getLastRow();
+      const purchaseRows = purchaseLast >= CONFIG.DATA_START_ROW
+        ? purchaseSheet.getRange(CONFIG.DATA_START_ROW, 1, purchaseLast - CONFIG.DATA_START_ROW + 1, 9).getValues()
+        : [];
+      const previousDay = previous
+        ? Number(Utilities.formatDate(previous[0], timezone, 'yyyyMMdd'))
+        : null;
+      const purchases = purchaseRows.reduce((sum, purchase) => {
+        const purchaseDate = purchase[0];
+        const purchaseName = String(purchase[1] || '').trim().toLowerCase();
+        if (!(purchaseDate instanceof Date) || purchaseName !== item.name.trim().toLowerCase()) return sum;
+        const purchaseDay = Number(Utilities.formatDate(purchaseDate, timezone, 'yyyyMMdd'));
+        const afterPrevious = previousDay === null || purchaseDay > previousDay;
+        return afterPrevious && purchaseDay <= Number(targetDay)
+          ? sum + (Number(purchase[2]) || 0)
+          : sum;
+      }, 0);
       const opening = previous
         ? Number(previous[4]) || 0
         : amount(row.opening, 'ยอดยกมาของ ' + item.name, true);
