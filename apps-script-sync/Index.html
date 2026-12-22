@@ -1119,14 +1119,49 @@ function purchaseData(form)  { return getFormData(form); }
 // ระบบซื้อวัตถุดิบหลายรายการ
 // ================================
 
+
 function addPurchaseRow() {
   const container = document.getElementById('purchaseItems');
-  const row = document.createElement('div');
 
+  // ย่อรายการเดิมทั้งหมดก่อนเพิ่มรายการใหม่
+  container.querySelectorAll('.purchase-row').forEach(row => {
+    setPurchaseRowExpanded(row, false);
+  });
+
+  const row = document.createElement('div');
   row.className = 'purchase-row';
   row.style.cssText =
     'border:1px solid #ddd;border-radius:10px;' +
-    'padding:12px;margin-bottom:12px;';
+    'padding:12px;margin-bottom:12px;background:white;';
+
+  const rowNumber = container.querySelectorAll('.purchase-row').length + 1;
+
+  // ส่วนหัวรายการแบบย่อ
+  const header = document.createElement('div');
+  header.style.cssText =
+    'display:flex;align-items:center;justify-content:space-between;' +
+    'gap:8px;';
+
+  const summaryButton = document.createElement('button');
+  summaryButton.type = 'button';
+  summaryButton.style.cssText =
+    'flex:1;text-align:left;background:#f3f4f6;color:#222;' +
+    'padding:10px;border-radius:8px;min-width:0;';
+
+  const summary = document.createElement('div');
+  summary.className = 'purchase-summary';
+  summary.style.cssText =
+    'font-size:13px;line-height:1.6;white-space:normal;';
+
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.textContent = 'ลบ';
+  remove.style.cssText =
+    'background:#dc3545;color:white;padding:9px 12px;';
+
+  const details = document.createElement('div');
+  details.className = 'purchase-details';
+  details.style.cssText = 'margin-top:12px;';
 
   const createField = (label, element) => {
     const field = document.createElement('div');
@@ -1187,35 +1222,99 @@ function addPurchaseRow() {
   note.className = 'purchase-note';
   note.placeholder = 'หมายเหตุ';
 
-  const remove = document.createElement('button');
-  remove.type = 'button';
-  remove.textContent = 'ลบรายการ';
-  remove.style.cssText = 'background:#dc3545;color:white;';
+  function updateSummary() {
+    const selected = material.options[material.selectedIndex];
+    const name = material.value ? selected.textContent : 'ยังไม่ได้เลือกวัตถุดิบ';
+    const q = quantity.value || '-';
+    const p = price.value || '-';
+    const shop = vendor.value.trim() || 'ไม่ระบุร้านค้า';
+    const sum = money(
+      Math.round(
+        ((Number(quantity.value) || 0) *
+        (Number(price.value) || 0) + Number.EPSILON) * 100
+      ) / 100
+    );
+
+    summary.innerHTML = '';
+    const title = document.createElement('strong');
+    title.textContent = rowNumber + '. ' + name;
+
+    const line = document.createElement('div');
+    line.textContent =
+      'จำนวน ' + q +
+      ' · ราคา ' + p +
+      ' · ' + shop +
+      ' · รวม ' + sum;
+
+    summary.appendChild(title);
+    summary.appendChild(line);
+  }
+
+  function setExpanded(expanded) {
+    setPurchaseRowExpanded(row, expanded);
+  }
+
+  summaryButton.onclick = () => {
+    const opening = details.style.display === 'none';
+
+    if (opening) {
+      container.querySelectorAll('.purchase-row').forEach(other => {
+        if (other !== row) setPurchaseRowExpanded(other, false);
+      });
+    }
+
+    setExpanded(opening);
+  };
+
   remove.onclick = () => {
     row.remove();
     updatePurchaseGrandTotal();
   };
 
-  [quantity, price].forEach(input => {
+  [material, quantity, price, vendor, note].forEach(input => {
     input.addEventListener('input', () => {
-      const q = Number(quantity.value) || 0;
-      const p = Number(price.value) || 0;
-      total.value = money(Math.round(q * p * 100) / 100);
-      updatePurchaseGrandTotal();
+      if (input === quantity || input === price) {
+        const q = Number(quantity.value) || 0;
+        const p = Number(price.value) || 0;
+        total.value = money(Math.round(q * p * 100) / 100);
+        updatePurchaseGrandTotal();
+      }
+      updateSummary();
     });
+
+    input.addEventListener('change', updateSummary);
   });
 
-  row.appendChild(createField('วัตถุดิบ', material));
-  row.appendChild(createField('จำนวนซื้อ', quantity));
-  row.appendChild(createField('ราคาต่อหน่วย (บาท)', price));
-  row.appendChild(createField('ยอดซื้อรวม (บาท)', total));
-  row.appendChild(createField('ร้านค้า/ผู้ขาย', vendor));
-  row.appendChild(createField('หมายเหตุ', note));
-  row.appendChild(remove);
+  details.appendChild(createField('วัตถุดิบ', material));
+  details.appendChild(createField('จำนวนซื้อ', quantity));
+  details.appendChild(createField('ราคาต่อหน่วย (บาท)', price));
+  details.appendChild(createField('ยอดซื้อรวม (บาท)', total));
+  details.appendChild(createField('ร้านค้า/ผู้ขาย', vendor));
+  details.appendChild(createField('หมายเหตุ', note));
+
+  header.appendChild(summaryButton);
+  header.appendChild(remove);
+  summaryButton.appendChild(summary);
+
+  row.appendChild(header);
+  row.appendChild(details);
 
   container.appendChild(row);
+
+  updateSummary();
+  setExpanded(true);
   updatePurchaseGrandTotal();
 }
+
+
+// เปิดหรือย่อรายละเอียดรายการซื้อ
+function setPurchaseRowExpanded(row, expanded) {
+  const details = row.querySelector('.purchase-details');
+  if (!details) return;
+
+  details.style.display = expanded ? 'block' : 'none';
+}
+
 
 function updatePurchaseGrandTotal() {
   const total = [...document.querySelectorAll('.purchase-row')]
