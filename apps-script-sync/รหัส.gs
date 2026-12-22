@@ -384,13 +384,14 @@ function savePurchaseBatch(data) {
     };
   });
 
-  // บันทึกลงชีตเดิม โดยใช้โครงสร้าง 9 คอลัมน์เดิม
   const headers = [
     'วันที่', 'วัตถุดิบ', 'จำนวนซื้อ', 'หน่วย',
     'ราคาต่อหน่วย', 'ยอดซื้อรวม', 'ร้านค้า/ผู้ขาย',
     'หมายเหตุ', 'เวลาบันทึก'
   ];
 
+  // ใช้เวลาเดียวกันทุกแถว เพื่อระบุว่าเป็นชุดบันทึกเดียวกัน
+  const batchTimestamp = new Date();
   const savedRows = [];
 
   preparedItems.forEach(item => {
@@ -403,14 +404,13 @@ function savePurchaseBatch(data) {
       item.total,
       item.vendor,
       item.note,
-      new Date()
+      batchTimestamp
     ]);
 
     savedRows.push(result.row);
   });
 
-  return 'บันทึกการซื้อสำเร็จ ' + savedRows.length +
-    ' รายการ (แถว ' + savedRows.join(', ') + ')';
+  return 'บันทึกการซื้อสำเร็จ ' + savedRows.length + ' รายการ';
 }
 
 
