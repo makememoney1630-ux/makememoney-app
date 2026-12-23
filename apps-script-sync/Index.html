@@ -1810,6 +1810,7 @@
     <button type="button" class="save inventory-add-button" onclick='openInventoryForm("add")'>+ เพิ่มวัตถุดิบ</button>
     <div class="inventory-list">
       <h2>รายการวัตถุดิบทั้งหมด</h2>
+      <div class="field"><label>ค้นหาวัตถุดิบ</label><input type="search" id="inventorySearch" placeholder="พิมพ์ชื่อหรือรหัสวัตถุดิบ..." oninput="filterInventoryList()"></div>
       <div class="field"><label>กรองตามหมวดหมู่</label><select id="inventoryCategoryFilter" onchange="filterInventoryList()"><option value="">ทั้งหมด</option></select></div>
       <div id="inventoryList" class="inventory-grid"><p class="hint">กำลังโหลดข้อมูล...</p></div>
     </div>
@@ -1856,6 +1857,7 @@
         <div class="two"><div class="field"><label>ต้นทุนอ้างอิงต่อหน่วย</label><input type="number" name="cost" min="0" step="0.01" inputmode="decimal" value="0"></div><div class="field"><label>ขั้นต่ำแจ้งเตือน</label><input type="number" name="minimum" min="0" step="0.01" inputmode="decimal" value="0"></div></div>
         <div class="field"><label>หมายเหตุ</label><textarea name="note"></textarea></div>
         <button class="save" type="submit">เพิ่มวัตถุดิบ</button>
+        <button class="cancel" id="deleteInventoryButton" type="button" onclick="confirmDeleteInventory()" hidden style="border-color:var(--red);color:var(--red)">ลบวัตถุดิบนี้</button>
         <button class="cancel" id="cancelEditButton" type="button" onclick="cancelInventoryEdit()">ยกเลิก</button>
         <div class="message"></div>
       </form>
@@ -2359,6 +2361,15 @@ function submitForm(event, fn, dataFn) {
         });
       }
 
+      if (fn === 'saveInventory') {
+        openAppModal({
+          title: 'บันทึกสำเร็จ',
+          message: inventoryEditMode ? 'แก้ไขข้อมูลวัตถุดิบเรียบร้อยแล้ว' : 'เพิ่มวัตถุดิบเรียบร้อยแล้ว',
+          icon: '✓',
+          confirmText: 'ตกลง'
+        });
+      }
+
       form.reset();
 
       if (fn === 'saveInventory') {
@@ -2437,6 +2448,7 @@ function editInventory(code) {
   form.querySelector('button[type="submit"]').textContent = 'บันทึกการแก้ไข';
 
   document.getElementById('editHint').hidden = false;
+  document.getElementById('deleteInventoryButton').hidden = false;
   document.getElementById('cancelEditButton').hidden = false;
 
   const message = form.querySelector('.message');
@@ -2483,6 +2495,8 @@ function resetInventoryEditMode() {
   form.querySelector('button[type="submit"]').textContent = 'เพิ่มวัตถุดิบ';
 
   document.getElementById('editHint').hidden = true;
+  const deleteButton = document.getElementById('deleteInventoryButton');
+  if (deleteButton) deleteButton.hidden = true;
 }
 
 // ยกเลิกการแก้ไข
@@ -2492,6 +2506,52 @@ function cancelInventoryEdit() {
   const message = document.getElementById('inventoryForm').querySelector('.message');
   message.className = 'message';
   message.textContent = 'ยกเลิกการแก้ไขแล้ว';
+}
+
+
+// ลบวัตถุดิบจากหน้าต่างแก้ไขเท่านั้น
+function confirmDeleteInventory() {
+  const form = document.getElementById('inventoryForm');
+  const code = String(form.elements['code'].value || '').trim();
+  const name = String(form.elements['name'].value || '').trim();
+  if (!inventoryEditMode || !code) return;
+
+  openAppModal({
+    title: 'ยืนยันการลบวัตถุดิบ',
+    message: 'ต้องการลบ "' + name + '" ใช่หรือไม่? ระบบจะไม่อนุญาตให้ลบหากมีประวัติซื้อหรือประวัติตรวจสต๊อกที่อ้างอิงวัตถุดิบนี้',
+    icon: '!',
+    showCancel: true,
+    confirmText: 'ยืนยันลบ',
+    cancelText: 'ยกเลิก',
+    onConfirm: () => {
+      const button = document.getElementById('deleteInventoryButton');
+      button.disabled = true;
+      button.textContent = 'กำลังลบ...';
+      google.script.run
+        .withSuccessHandler(result => {
+          closeInventoryForm();
+          resetInventoryEditMode();
+          loadData(false);
+          openAppModal({
+            title: 'ลบสำเร็จ',
+            message: result || 'ลบวัตถุดิบเรียบร้อยแล้ว',
+            icon: '✓',
+            confirmText: 'ตกลง'
+          });
+        })
+        .withFailureHandler(error => {
+          button.disabled = false;
+          button.textContent = 'ลบวัตถุดิบนี้';
+          openAppModal({
+            title: 'ลบไม่สำเร็จ',
+            message: error.message || String(error),
+            icon: '!',
+            confirmText: 'ตกลง'
+          });
+        })
+        .deleteInventory(code);
+    }
+  });
 }
 
 // ถามเซิร์ฟเวอร์ว่าวัตถุดิบที่เลือกเคยตรวจนับหรือยัง
@@ -3031,9 +3091,17 @@ function filterInventoryList() {
   const list = document.getElementById('inventoryList');
   if (!categoryFilter || !list) return;
   const selectedCategory = categoryFilter.value;
-  const filteredInventory = selectedCategory ? inventory.filter(item => item.category === selectedCategory) : inventory;
+  const searchInput = document.getElementById('inventorySearch');
+  const query = String(searchInput ? searchInput.value : '').trim().toLowerCase();
+  const filteredInventory = inventory.filter(item => {
+    const categoryMatch = !selectedCategory || item.category === selectedCategory;
+    const searchMatch = !query ||
+      String(item.name || '').toLowerCase().includes(query) ||
+      String(item.code || '').toLowerCase().includes(query);
+    return categoryMatch && searchMatch;
+  });
   list.innerHTML = '';
-  if (!filteredInventory.length) { list.textContent = 'ไม่พบวัตถุดิบในหมวดหมู่นี้'; return; }
+  if (!filteredInventory.length) { list.textContent = query ? 'ไม่พบวัตถุดิบที่ตรงกับคำค้นหา' : 'ไม่พบวัตถุดิบในหมวดหมู่นี้'; return; }
   filteredInventory.forEach(item => {
     const card = document.createElement('div');
     card.className = 'inventory-card';
