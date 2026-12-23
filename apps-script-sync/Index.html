@@ -1325,8 +1325,14 @@
     }
 
     /* ซ่อนแถบคำนวณทันทีเมื่อโหลดข้อมูลเสร็จ */
-    .stock-check-summary[hidden] {
+    #stockCheckSummary[hidden] {
       display: none !important;
+      visibility: hidden !important;
+      height: 0 !important;
+      min-height: 0 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      overflow: hidden !important;
     }
 
     .stock-check-grid {
@@ -1833,7 +1839,7 @@
       <input type="search" id="stockSearch" placeholder="พิมพ์ชื่อวัตถุดิบ..." oninput="filterStockCheckItems()">
     </div>
 
-    <div id="stockCheckSummary" class="stock-check-summary">
+    <div id="stockCheckSummary" class="stock-check-summary" hidden style="display:none">
       กำลังโหลดรายการวัตถุดิบ...
     </div>
 
@@ -2622,6 +2628,7 @@ function confirmDeleteInventory() {
 let stockCheckItems = [];
 let stockCheckLoading = false;
 let stockCheckLoadedDate = '';
+let stockCheckSavedForDate = '';
 
 function loadStockCheckData() {
   const dateInput = document.getElementById('stockCheckDate');
@@ -2630,6 +2637,9 @@ function loadStockCheckData() {
   if (!dateInput || !grid || !summary || !dateInput.value) return;
 
   const selectedDate = dateInput.value;
+  if (stockCheckLoadedDate && selectedDate !== stockCheckLoadedDate) {
+    stockCheckSavedForDate = '';
+  }
   const preservePending = selectedDate === stockCheckLoadedDate;
   const pendingValues = new Map();
   if (preservePending) {
@@ -2642,6 +2652,7 @@ function loadStockCheckData() {
 
   stockCheckLoading = true;
   summary.hidden = false;
+  summary.style.display = 'block';
   grid.textContent = 'กำลังโหลดข้อมูลสต๊อก...';
   summary.textContent = 'กำลังคำนวณยอดในระบบ';
 
@@ -2702,6 +2713,7 @@ function renderStockCheckItems() {
   if (!stockCheckItems.length) {
     grid.textContent = 'ยังไม่มีวัตถุดิบในทะเบียน';
     summary.hidden = true;
+    summary.style.display = 'none';
     updateStockCheckCompletion();
     return;
   }
@@ -2744,6 +2756,7 @@ function renderStockCheckItems() {
       openingInput.value = item.openingInput;
       openingInput.addEventListener('input', () => {
         item.openingInput = openingInput.value;
+        stockCheckSavedForDate = '';
         updateStockCheckCardState(card, item);
         updateStockCheckCompletion();
       });
@@ -2764,6 +2777,7 @@ function renderStockCheckItems() {
     actualInput.value = item.remainingInput;
     actualInput.addEventListener('input', () => {
       item.remainingInput = actualInput.value;
+      stockCheckSavedForDate = '';
       updateStockCheckCardState(card, item);
       updateStockCheckSummary();
       updateStockCheckCompletion();
@@ -2800,6 +2814,7 @@ function renderStockCheckItems() {
 
   updateStockCheckSummary();
   summary.hidden = true;
+  summary.style.display = 'none';
   updateStockCheckCompletion();
 }
 
@@ -2823,7 +2838,9 @@ function updateStockCheckCompletion() {
   panel.hidden = !complete;
   if (!complete) return;
 
-  const allSaved = stockCheckItems.every(item => item.alreadyChecked);
+  const currentDate = document.getElementById('stockCheckDate')?.value || '';
+  const allSaved = stockCheckSavedForDate === currentDate ||
+    stockCheckItems.every(item => item.alreadyChecked);
   title.textContent = 'ตรวจนับสต๊อกครบแล้ว';
   // เมื่อบันทึกครบแล้ว ให้คงกรอบสีเขียวไว้ แต่เอาข้อความชวนกดบันทึกออก
   text.textContent = allSaved
@@ -2967,10 +2984,15 @@ function saveStockBatchNow() {
 
   google.script.run
     .withSuccessHandler(() => {
+      stockCheckSavedForDate = date;
+      const completeText = document.getElementById('stockCheckCompleteText');
+      if (completeText) completeText.textContent = '';
       button.disabled = false;
       button.textContent = 'บันทึกผลการตรวจสต๊อก';
       message.className = 'message ok';
       message.textContent = 'บันทึกผลการตรวจสต๊อกเรียบร้อยแล้ว';
+
+      updateStockCheckCompletion();
 
       openAppModal({
         title: 'บันทึกสำเร็จ',
