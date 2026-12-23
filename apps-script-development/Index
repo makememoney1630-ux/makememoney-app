@@ -1271,6 +1271,50 @@
   
 
     /* ===== Bulk Stock Check ===== */
+    .stock-check-complete {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      margin: 12px 0 16px;
+      padding: 14px 15px;
+      border: 2px solid #16a34a;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #effcf2, #dcfce7);
+      color: #166534;
+    }
+
+    .stock-check-complete[hidden] { display: none !important; }
+
+    .stock-check-complete-icon {
+      flex: 0 0 42px;
+      width: 42px;
+      height: 42px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background: #16a34a;
+      color: #fff;
+      font-size: 27px;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .stock-check-complete strong {
+      display: block;
+      margin-bottom: 2px;
+      color: #166534;
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .stock-check-complete span {
+      display: block;
+      color: #15803d;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
     .stock-check-summary {
       margin: 10px 0 12px;
       padding: 9px 11px;
@@ -1789,6 +1833,14 @@
     </div>
 
     <div id="stockCheckGrid" class="stock-check-grid"></div>
+
+    <div id="stockCheckComplete" class="stock-check-complete" role="status" aria-live="polite" hidden>
+      <div class="stock-check-complete-icon">✓</div>
+      <div>
+        <strong id="stockCheckCompleteTitle">ตรวจนับสต๊อกครบแล้ว</strong>
+        <span id="stockCheckCompleteText"></span>
+      </div>
+    </div>
 
     <button type="button" id="saveStockBatchButton" class="save" onclick="confirmSaveStockBatch()">
       บันทึกผลการตรวจสต๊อก
@@ -2584,6 +2636,7 @@ function loadStockCheckData() {
   }
 
   stockCheckLoading = true;
+  summary.hidden = false;
   grid.textContent = 'กำลังโหลดข้อมูลสต๊อก...';
   summary.textContent = 'กำลังคำนวณยอดในระบบ';
 
@@ -2603,6 +2656,7 @@ function loadStockCheckData() {
     })
     .withFailureHandler(error => {
       stockCheckLoading = false;
+      summary.hidden = false;
       grid.textContent = 'โหลดข้อมูลไม่สำเร็จ: ' + (error.message || String(error));
       summary.textContent = 'ไม่สามารถโหลดข้อมูลสต๊อกได้';
     })
@@ -2642,7 +2696,8 @@ function renderStockCheckItems() {
   grid.innerHTML = '';
   if (!stockCheckItems.length) {
     grid.textContent = 'ยังไม่มีวัตถุดิบในทะเบียน';
-    summary.textContent = 'ไม่พบรายการวัตถุดิบ';
+    summary.hidden = true;
+    updateStockCheckCompletion();
     return;
   }
   if (!visibleItems.length) {
@@ -2737,6 +2792,35 @@ function renderStockCheckItems() {
   });
 
   updateStockCheckSummary();
+  summary.hidden = true;
+  updateStockCheckCompletion();
+}
+
+function updateStockCheckCompletion() {
+  const panel = document.getElementById('stockCheckComplete');
+  const title = document.getElementById('stockCheckCompleteTitle');
+  const text = document.getElementById('stockCheckCompleteText');
+  if (!panel || !title || !text) return;
+
+  const complete = stockCheckItems.length > 0 && stockCheckItems.every(item => {
+    if (item.alreadyChecked) return true;
+    if (item.blockedByLaterRecord) return false;
+    if (item.remainingInput === '' || getStockCheckDifference(item) === null) return false;
+    if (!item.hasPrevious) {
+      const opening = Number(item.openingInput);
+      if (item.openingInput === '' || !Number.isFinite(opening) || opening < 0) return false;
+    }
+    return true;
+  });
+
+  panel.hidden = !complete;
+  if (!complete) return;
+
+  const allSaved = stockCheckItems.every(item => item.alreadyChecked);
+  title.textContent = 'ตรวจนับสต๊อกครบแล้ว';
+  text.textContent = allSaved
+    ? 'บันทึกข้อมูลเรียบร้อยแล้ว'
+    : 'กรอกข้อมูลครบทุกวัตถุดิบแล้ว กรุณากดบันทึกผลการตรวจสต๊อก';
 }
 
 function updateStockCheckCardState(card, item) {
