@@ -390,27 +390,25 @@ function savePurchaseBatch(data) {
     'หมายเหตุ', 'เวลาบันทึก'
   ];
 
-  // ใช้เวลาเดียวกันทุกแถว เพื่อระบุว่าเป็นชุดบันทึกเดียวกัน
+  // เขียนข้อมูลทั้งชุดในครั้งเดียว
   const batchTimestamp = new Date();
-  const savedRows = [];
+  const values = preparedItems.map(item => [
+    date, item.name, item.quantity, item.unit,
+    item.price, item.total, item.vendor, item.note, batchTimestamp
+  ]);
 
-  preparedItems.forEach(item => {
-    const result = appendRecord('purchases', headers, [
-      date,
-      item.name,
-      item.quantity,
-      item.unit,
-      item.price,
-      item.total,
-      item.vendor,
-      item.note,
-      batchTimestamp
-    ]);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sh = checkHeaders('purchases', headers);
+    const startRow = Math.max(CONFIG.DATA_START_ROW, sh.getLastRow() + 1);
+    sh.getRange(startRow, 1, values.length, headers.length).setValues(values);
+    SpreadsheetApp.flush();
+  } finally {
+    lock.releaseLock();
+  }
 
-    savedRows.push(result.row);
-  });
-
-  return 'บันทึกการซื้อสำเร็จ ' + savedRows.length + ' รายการ';
+  return 'บันทึกการซื้อสำเร็จ ' + values.length + ' รายการ';
 }
 
 
@@ -2662,6 +2660,12 @@ function saveStockBatch(data) {
       ? sh.getRange(CONFIG.DATA_START_ROW, 1, last - CONFIG.DATA_START_ROW + 1, 11).getValues()
       : [];
 
+    const purchaseSheet = sheet('purchases');
+    const purchaseLast = purchaseSheet.getLastRow();
+    const purchaseRows = purchaseLast >= CONFIG.DATA_START_ROW
+      ? purchaseSheet.getRange(CONFIG.DATA_START_ROW, 1, purchaseLast - CONFIG.DATA_START_ROW + 1, 9).getValues()
+      : [];
+
     const seen = new Set();
     const prepared = data.items.map((row, index) => {
       const item = findInventory(row.material || row.code);
@@ -2709,11 +2713,6 @@ function saveStockBatch(data) {
         throw new Error('ไม่สามารถตรวจย้อนหลัง: ' + item.name + ' มีผลตรวจที่ใหม่กว่าวันที่เลือก');
       }
 
-      const purchaseSheet = sheet('purchases');
-      const purchaseLast = purchaseSheet.getLastRow();
-      const purchaseRows = purchaseLast >= CONFIG.DATA_START_ROW
-        ? purchaseSheet.getRange(CONFIG.DATA_START_ROW, 1, purchaseLast - CONFIG.DATA_START_ROW + 1, 9).getValues()
-        : [];
       const previousDay = previous
         ? Number(Utilities.formatDate(previous[0], timezone, 'yyyyMMdd'))
         : null;
