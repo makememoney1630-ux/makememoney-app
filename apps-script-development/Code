@@ -1023,6 +1023,64 @@ function saveInventory(data) {
 
 
 
+function deleteInventory(code) {
+  const targetCode = String(code || '').trim();
+  if (!targetCode) throw new Error('ไม่พบรหัสวัตถุดิบ');
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const inventorySheet = checkHeaders('inventory', [
+      'รหัส', 'ชื่อวัตถุดิบ', 'หน่วยหลัก',
+      'ต้นทุนอ้างอิง/หน่วย (บาท)', 'ขั้นต่ำแจ้งเตือน', 'หมายเหตุ', 'หมวดหมู่'
+    ]);
+    const last = inventorySheet.getLastRow();
+    if (last < CONFIG.DATA_START_ROW) throw new Error('ไม่พบวัตถุดิบนี้ในทะเบียน');
+
+    const rows = inventorySheet.getRange(
+      CONFIG.DATA_START_ROW, 1,
+      last - CONFIG.DATA_START_ROW + 1, 7
+    ).getValues();
+    const index = rows.findIndex(row => String(row[0] || '').trim() === targetCode);
+    if (index < 0) throw new Error('ไม่พบรหัสวัตถุดิบนี้');
+
+    const materialName = String(rows[index][1] || '').trim().toLowerCase();
+
+    // รักษาความสัมพันธ์ข้อมูล: ห้ามลบทะเบียนที่มีประวัติซื้อหรือประวัติตรวจสต๊อก
+    const purchaseSheet = sheet('purchases');
+    const purchaseLast = purchaseSheet.getLastRow();
+    if (purchaseLast >= CONFIG.DATA_START_ROW) {
+      const purchaseRows = purchaseSheet.getRange(
+        CONFIG.DATA_START_ROW, 1,
+        purchaseLast - CONFIG.DATA_START_ROW + 1, 9
+      ).getValues();
+      if (purchaseRows.some(row => String(row[1] || '').trim().toLowerCase() === materialName)) {
+        throw new Error('ลบไม่ได้ เนื่องจากวัตถุดิบนี้มีประวัติซื้ออยู่ในระบบ กรุณาเก็บทะเบียนไว้เพื่อรักษาประวัติ');
+      }
+    }
+
+    const stockSheet = sheet('stock');
+    const stockLast = stockSheet.getLastRow();
+    if (stockLast >= CONFIG.DATA_START_ROW) {
+      const stockRows = stockSheet.getRange(
+        CONFIG.DATA_START_ROW, 1,
+        stockLast - CONFIG.DATA_START_ROW + 1, 11
+      ).getValues();
+      if (stockRows.some(row => String(row[1] || '').trim().toLowerCase() === materialName)) {
+        throw new Error('ลบไม่ได้ เนื่องจากวัตถุดิบนี้มีประวัติตรวจสต๊อกอยู่ในระบบ กรุณาเก็บทะเบียนไว้เพื่อรักษาประวัติ');
+      }
+    }
+
+    inventorySheet.getRange(CONFIG.DATA_START_ROW + index, 1, 1, 7).clearContent();
+    SpreadsheetApp.flush();
+    return 'ลบวัตถุดิบ ' + rows[index][1] + ' เรียบร้อยแล้ว';
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+
+
 
 function nextCode(rows) {
   const max = rows.reduce((m, r) => {
