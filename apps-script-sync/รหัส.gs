@@ -2348,9 +2348,9 @@ function updateTodayStock(rowNumber, data) {
         ? 'ต่ำกว่าขั้นต่ำ'
         : 'ปกติ';
 
-    // เขียนเฉพาะ C:G และ I เพื่อเว้นสูตรใน H และ J
-    sh.getRange(row, 3, 1, 5).setValues([[opening, purchases, remaining, used, item.unit]]);
-    sh.getRange(row, 9).setValue(used * item.cost);
+    // C, D, F, G, H, I และ J เป็นสูตร จึงแก้เฉพาะยอดคงเหลือจริงใน E
+    const actualCell = sh.getRange(row, 5);
+    if (!actualCell.getFormula()) actualCell.setValue(remaining);
 
     SpreadsheetApp.flush();
 
@@ -2458,10 +2458,11 @@ function deleteTodayStock(rowNumber) {
       );
     }
 
-    // ล้างเฉพาะ A:G, I และ K เพื่อรักษาสูตร H และ J
-    sh.getRange(row, 1, 1, 7).clearContent();
-    sh.getRange(row, 9).clearContent();
-    sh.getRange(row, 11).clearContent();
+    // ล้างเฉพาะ A, B, E และ K เพื่อรักษาสูตร C, D, F, G, H, I และ J
+    [1, 2, 5, 11].forEach(column => {
+      const cell = sh.getRange(row, column);
+      if (!cell.getFormula()) cell.clearContent();
+    });
 
     SpreadsheetApp.flush();
 
@@ -2797,23 +2798,24 @@ function saveStockBatch(data) {
     const maxRows = sh.getMaxRows();
     const rowCount = maxRows - firstRow + 1;
 
-    // อ่านเฉพาะคอลัมน์ข้อมูล ไม่อ่าน H และ J เพราะเป็นคอลัมน์สูตร
-    const dataAG = sh.getRange(firstRow, 1, rowCount, 7).getValues();
-    const dataI = sh.getRange(firstRow, 9, rowCount, 1).getValues();
+    // คอลัมน์ C, D, F, G, H, I และ J เป็นสูตร
+    // ใช้เฉพาะ A, B, E และ K ในการหาแถวว่าง
+    const dataA = sh.getRange(firstRow, 1, rowCount, 1).getValues();
+    const dataB = sh.getRange(firstRow, 2, rowCount, 1).getValues();
+    const dataE = sh.getRange(firstRow, 5, rowCount, 1).getValues();
     const dataK = sh.getRange(firstRow, 11, rowCount, 1).getValues();
 
-    // หาแถวว่างต่อเนื่องให้เพียงพอกับจำนวนรายการ
     let startRow = -1;
     let emptyCount = 0;
 
     for (let i = 0; i < rowCount; i++) {
-      const emptyAG = dataAG[i].every(v => v === '' || v === null);
-      const emptyI = dataI[i][0] === '' || dataI[i][0] === null;
+      const emptyA = dataA[i][0] === '' || dataA[i][0] === null;
+      const emptyB = dataB[i][0] === '' || dataB[i][0] === null;
+      const emptyE = dataE[i][0] === '' || dataE[i][0] === null;
       const emptyK = dataK[i][0] === '' || dataK[i][0] === null;
 
-      if (emptyAG && emptyI && emptyK) {
+      if (emptyA && emptyB && emptyE && emptyK) {
         emptyCount++;
-
         if (emptyCount === prepared.length) {
           startRow = firstRow + i - prepared.length + 1;
           break;
@@ -2823,22 +2825,34 @@ function saveStockBatch(data) {
       }
     }
 
-    // หากไม่มีพื้นที่ว่างต่อเนื่อง ให้เพิ่มแถวใหม่ท้ายชีต
+    // หากไม่มีพื้นที่ว่างต่อเนื่อง ให้เพิ่มแถวใหม่และคัดลอกสูตร
     if (startRow === -1) {
       sh.insertRowsAfter(maxRows, prepared.length);
       startRow = maxRows + 1;
-      copyFormulaColumnsToNewRows_(sh, firstRow, startRow, prepared.length, [8, 10]);
+      copyFormulaColumnsToNewRows_(
+        sh, firstRow, startRow, prepared.length, [3, 4, 6, 7, 8, 9, 10]
+      );
     }
 
-    // บันทึกเฉพาะคอลัมน์ที่ไม่ใช่สูตร
-    sh.getRange(startRow, 1, prepared.length, 7)
-      .setValues(prepared.map(row => row.slice(0, 7)));
+    // เขียนเฉพาะ A, B, E และ K เท่านั้น พร้อมตรวจสูตรซ้ำก่อนเขียน
+    const targetFormulas = sh.getRange(
+      startRow, 1, prepared.length, 11
+    ).getFormulas();
 
-    sh.getRange(startRow, 9, prepared.length, 1)
-      .setValues(prepared.map(row => [row[8]]));
+    const writableColumns = [
+      { column: 1, valueIndex: 0 },
+      { column: 2, valueIndex: 1 },
+      { column: 5, valueIndex: 4 },
+      { column: 11, valueIndex: 10 }
+    ];
 
-    sh.getRange(startRow, 11, prepared.length, 1)
-      .setValues(prepared.map(row => [row[10]]));
+    writableColumns.forEach(({ column, valueIndex }) => {
+      prepared.forEach((row, index) => {
+        if (!targetFormulas[index][column - 1]) {
+          sh.getRange(startRow + index, column).setValue(row[valueIndex]);
+        }
+      });
+    });
 
     SpreadsheetApp.flush();
 
@@ -2959,12 +2973,10 @@ function updateStockBatch(batchId, items) {
     if (submittedRows.size !== expectedRows.size) {
       throw new Error('กรุณาแก้ไขข้อมูลของทั้งชุด ไม่สามารถบันทึกเพียงบางรายการได้');
     }
-    // เขียนเฉพาะคอลัมน์ที่เป็นข้อมูลจริง โดยเว้น H และ J ซึ่งเป็นคอลัมน์สูตร
+    // C, D, F, G, H, I และ J เป็นสูตร จึงแก้เฉพาะยอดนับจริงใน E
     prepared.forEach(x => {
-      context.sheet.getRange(x.row, 3, 1, 5)
-        .setValues([x.values.slice(0, 5)]); // C:G
-      context.sheet.getRange(x.row, 9)
-        .setValue(x.values[6]); // I
+      const cell = context.sheet.getRange(x.row, 5);
+      if (!cell.getFormula()) cell.setValue(x.values[2]);
     });
     SpreadsheetApp.flush();
     return { success: true, message: 'แก้ไขชุดตรวจสต๊อกเรียบร้อยแล้ว' };
@@ -2978,11 +2990,12 @@ function deleteStockBatch(batchId) {
   lock.waitLock(30000);
   try {
     const context = getStockBatchContext(batchId);
-    // ล้างเฉพาะข้อมูล A:G, I และ K เพื่อรักษาสูตร H และ J
+    // ล้างเฉพาะ A, B, E และ K เพื่อรักษาสูตร C, D, F, G, H, I และ J
     context.batchRows.forEach(x => {
-      context.sheet.getRange(x.row, 1, 1, 7).clearContent(); // A:G
-      context.sheet.getRange(x.row, 9).clearContent(); // I
-      context.sheet.getRange(x.row, 11).clearContent(); // K
+      [1, 2, 5, 11].forEach(column => {
+        const cell = context.sheet.getRange(x.row, column);
+        if (!cell.getFormula()) cell.clearContent();
+      });
     });
     SpreadsheetApp.flush();
     return { success: true, count: context.batchRows.length };
@@ -2999,10 +3012,11 @@ function deleteStockBatchItem(batchId, rowNumber) {
     const row = Number(rowNumber);
     const target = context.batchRows.find(x => x.row === row);
     if (!target) throw new Error('ไม่พบรายการนี้ในชุดตรวจสต๊อก');
-    // ล้างเฉพาะข้อมูล A:G, I และ K เพื่อรักษาสูตร H และ J
-    context.sheet.getRange(row, 1, 1, 7).clearContent(); // A:G
-    context.sheet.getRange(row, 9).clearContent(); // I
-    context.sheet.getRange(row, 11).clearContent(); // K
+    // ล้างเฉพาะ A, B, E และ K เพื่อรักษาสูตร C, D, F, G, H, I และ J
+    [1, 2, 5, 11].forEach(column => {
+      const cell = context.sheet.getRange(row, column);
+      if (!cell.getFormula()) cell.clearContent();
+    });
     SpreadsheetApp.flush();
     return { success: true };
   } finally {
