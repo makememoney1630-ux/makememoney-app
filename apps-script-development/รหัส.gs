@@ -2650,6 +2650,16 @@ function saveStockBatch(data) {
       ? sh.getRange(CONFIG.DATA_START_ROW, 1, last - CONFIG.DATA_START_ROW + 1, 11).getValues()
       : [];
 
+    // อ่านประวัติซื้อเพียงครั้งเดียว แล้วใช้คำนวณให้ทุกรายการในชุด
+    const purchaseSheet = sheet('purchases');
+    const purchaseLast = purchaseSheet.getLastRow();
+    const purchaseRows = purchaseLast >= CONFIG.DATA_START_ROW
+      ? purchaseSheet.getRange(
+          CONFIG.DATA_START_ROW, 1,
+          purchaseLast - CONFIG.DATA_START_ROW + 1, 9
+        ).getValues()
+      : [];
+
     const seen = new Set();
     const prepared = data.items.map((row, index) => {
       const item = findInventory(row.material || row.code);
