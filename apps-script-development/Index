@@ -1792,74 +1792,13 @@
   <!-- INVENTORY -->
   <section id="inventory" class="panel">
     <h2>ทะเบียนวัตถุดิบ</h2>
-
-    <form id="inventoryForm" onsubmit="submitForm(event,'saveInventory',inventoryData)">
-
-      <input type="hidden" name="code">
-
-      <div id="editHint" class="edit-hint" hidden>
-        กำลังแก้ไขวัตถุดิบ: สามารถแก้ไขหน่วย ต้นทุน ขั้นต่ำ และหมายเหตุได้
-        ชื่อวัตถุดิบถูกล็อกไว้เพื่อรักษาประวัติเดิม
-      </div>
-
-      <div class="field">
-        <label>ชื่อวัตถุดิบ</label>
-        <input type="text" name="name" required>
-      </div>
-
-      <div class="field">
-        <label>หน่วยหลัก</label>
-        <input type="text" name="unit" placeholder="เช่น กก., ถุง, ขวด" required>
-        <label>หมวดหมู่วัตถุดิบ</label>
-        <select name="category" id="inventoryCategory">
-          <option value="">-- ไม่ระบุหมวดหมู่ --</option>
-        </select>
-      </div>
-
-      <div class="two">
-        <div class="field">
-          <label>ต้นทุนอ้างอิงต่อหน่วย</label>
-          <input type="number" name="cost" min="0" step="0.01" inputmode="decimal" value="0">
-        </div>
-
-        <div class="field">
-          <label>ขั้นต่ำแจ้งเตือน</label>
-          <input type="number" name="minimum" min="0" step="0.01" inputmode="decimal" value="0">
-        </div>
-      </div>
-
-      <div class="field">
-        <label>หมายเหตุ</label>
-        <textarea name="note"></textarea>
-      </div>
-
-      <button class="save" type="submit">เพิ่มวัตถุดิบ</button>
-
-      <button
-        class="cancel"
-        id="cancelEditButton"
-        type="button"
-        onclick="cancelInventoryEdit()"
-        hidden>
-        ยกเลิกการแก้ไข
-      </button>
-
-      <div class="message"></div>
-    </form>
-
+    <button type="button" class="save inventory-add-button" onclick='openInventoryForm("add")'>+ เพิ่มวัตถุดิบ</button>
     <div class="inventory-list">
-      <h2>รายการวัตถุดิบ</h2>
-
-      <div class="field">
-        <label>กรองตามหมวดหมู่</label>
-        <select id="inventoryCategoryFilter">
-          <option value="">ทั้งหมด</option>
-        </select>
-      </div>
-
-      <div id="inventoryList" class="hint">กำลังโหลดข้อมูล...</div>
-
-      
+      <h2>รายการวัตถุดิบทั้งหมด</h2>
+      <div class="field"><label>กรองตามหมวดหมู่</label><select id="inventoryCategoryFilter" onchange="filterInventoryList()"><option value="">ทั้งหมด</option></select></div>
+      <div id="inventoryList" class="inventory-grid"><p class="hint">กำลังโหลดข้อมูล...</p></div>
+    </div>
+    <div class="inventory-list"><h2>จัดการหมวดหมู่วัตถุดิบ</h2>
       <div class="field">
         <label>เพิ่มหมวดหมู่วัตถุดิบ</label>
         <input
@@ -1890,6 +1829,26 @@
     </div>
   </section>
 
+    </div>
+  </section>
+  <div id="inventoryFormModal" class="inventory-form-modal" hidden>
+    <div class="inventory-form-backdrop" onclick="closeInventoryForm()"></div>
+    <div class="inventory-form-card" role="dialog" aria-modal="true" aria-labelledby="inventoryFormTitle">
+      <div class="inventory-form-heading"><h3 id="inventoryFormTitle">เพิ่มวัตถุดิบ</h3><button type="button" class="inventory-form-close" onclick="closeInventoryForm()">×</button></div>
+      <form id="inventoryForm" onsubmit="submitForm(event,'saveInventory',inventoryData)">
+        <input type="hidden" name="code">
+        <div id="editHint" class="edit-hint" hidden>กำลังแก้ไขวัตถุดิบ: สามารถแก้ไขหน่วย ต้นทุน ขั้นต่ำ และหมายเหตุได้ ชื่อวัตถุดิบถูกล็อกไว้เพื่อรักษาประวัติเดิม</div>
+        <div class="field"><label>ชื่อวัตถุดิบ</label><input type="text" name="name" required></div>
+        <div class="field"><label>หน่วยหลัก</label><input type="text" name="unit" placeholder="เช่น กก., ถุง, ขวด" required></div>
+        <div class="field"><label>หมวดหมู่วัตถุดิบ</label><select name="category" id="inventoryCategory"><option value="">-- ไม่ระบุหมวดหมู่ --</option></select></div>
+        <div class="two"><div class="field"><label>ต้นทุนอ้างอิงต่อหน่วย</label><input type="number" name="cost" min="0" step="0.01" inputmode="decimal" value="0"></div><div class="field"><label>ขั้นต่ำแจ้งเตือน</label><input type="number" name="minimum" min="0" step="0.01" inputmode="decimal" value="0"></div></div>
+        <div class="field"><label>หมายเหตุ</label><textarea name="note"></textarea></div>
+        <button class="save" type="submit">เพิ่มวัตถุดิบ</button>
+        <button class="cancel" id="cancelEditButton" type="button" onclick="cancelInventoryEdit()" hidden>ยกเลิก</button>
+        <div class="message"></div>
+      </form>
+    </div>
+  </div>
 </main>
 
 <!-- Popup กลางของระบบ -->
@@ -2392,6 +2351,7 @@ function submitForm(event, fn, dataFn) {
 
       if (fn === 'saveInventory') {
         resetInventoryEditMode();
+        closeInventoryForm();
       }
 
       button.disabled = false;
@@ -2471,7 +2431,31 @@ function editInventory(code) {
   message.className = 'message';
   message.textContent = '';
 
-  form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  document.getElementById('inventoryFormTitle').textContent = 'แก้ไขวัตถุดิบ';
+  openInventoryForm('edit');
+}
+
+function openInventoryForm(mode) {
+  const form = document.getElementById('inventoryForm');
+  const modal = document.getElementById('inventoryFormModal');
+  if (!form || !modal) return;
+  if (mode === 'add') {
+    resetInventoryEditMode();
+    form.reset();
+    form.elements['code'].value = '';
+    form.elements['name'].readOnly = false;
+    form.querySelector('button[type="submit"]').textContent = 'เพิ่มวัตถุดิบ';
+    document.getElementById('inventoryFormTitle').textContent = 'เพิ่มวัตถุดิบ';
+    const message = form.querySelector('.message');
+    message.className = 'message';
+    message.textContent = '';
+  }
+  modal.hidden = false;
+}
+
+function closeInventoryForm() {
+  const modal = document.getElementById('inventoryFormModal');
+  if (modal) modal.hidden = true;
 }
 
 // คืนฟอร์มเป็นโหมดเพิ่มวัตถุดิบ
@@ -2493,7 +2477,7 @@ function resetInventoryEditMode() {
 // ยกเลิกการแก้ไข
 function cancelInventoryEdit() {
   resetInventoryEditMode();
-
+  closeInventoryForm();
   const message = document.getElementById('inventoryForm').querySelector('.message');
   message.className = 'message';
   message.textContent = 'ยกเลิกการแก้ไขแล้ว';
@@ -2509,6 +2493,7 @@ function cancelInventoryEdit() {
 // ========================================
 let stockCheckItems = [];
 let stockCheckLoading = false;
+let stockCheckLoadedDate = '';
 
 function loadStockCheckData() {
   const dateInput = document.getElementById('stockCheckDate');
@@ -2516,17 +2501,32 @@ function loadStockCheckData() {
   const summary = document.getElementById('stockCheckSummary');
   if (!dateInput || !grid || !summary || !dateInput.value) return;
 
+  const selectedDate = dateInput.value;
+  const preservePending = selectedDate === stockCheckLoadedDate;
+  const pendingValues = new Map();
+  if (preservePending) {
+    stockCheckItems.forEach(item => {
+      if (!item.alreadyChecked && !item.blockedByLaterRecord) {
+        pendingValues.set(item.code, { remainingInput:item.remainingInput, openingInput:item.openingInput });
+      }
+    });
+  }
+
   stockCheckLoading = true;
   grid.textContent = 'กำลังโหลดข้อมูลสต๊อก...';
   summary.textContent = 'กำลังคำนวณยอดในระบบ';
 
   google.script.run
     .withSuccessHandler(items => {
-      stockCheckItems = (items || []).map(item => ({
-        ...item,
-        remainingInput: '',
-        openingInput: item.hasPrevious ? String(item.opening) : ''
-      }));
+      stockCheckLoadedDate = selectedDate;
+      stockCheckItems = (items || []).map(item => {
+        const pending = pendingValues.get(item.code);
+        return {
+          ...item,
+          remainingInput: !item.alreadyChecked && pending ? pending.remainingInput : '',
+          openingInput: item.hasPrevious ? String(item.opening) : (pending ? pending.openingInput : '')
+        };
+      });
       stockCheckLoading = false;
       renderStockCheckItems();
     })
@@ -3018,46 +3018,36 @@ function loadData(showMsg) {
 function filterInventoryList() {
   const categoryFilter = document.getElementById('inventoryCategoryFilter');
   const list = document.getElementById('inventoryList');
-
   if (!categoryFilter || !list) return;
-
   const selectedCategory = categoryFilter.value;
-
-  const filteredInventory = selectedCategory
-    ? inventory.filter(item => item.category === selectedCategory)
-    : inventory;
-
+  const filteredInventory = selectedCategory ? inventory.filter(item => item.category === selectedCategory) : inventory;
   list.innerHTML = '';
-
-  if (!filteredInventory.length) {
-    list.textContent = 'ไม่พบวัตถุดิบในหมวดหมู่นี้';
-    return;
-  }
-
+  if (!filteredInventory.length) { list.textContent = 'ไม่พบวัตถุดิบในหมวดหมู่นี้'; return; }
   filteredInventory.forEach(item => {
-    const div = document.createElement('div');
-    div.className = 'item';
-
+    const card = document.createElement('div');
+    card.className = 'inventory-card';
     const name = document.createElement('strong');
     name.textContent = item.name;
-
-    const detail = document.createElement('span');
-    detail.textContent =
-      item.code +
-      ' • ' + item.unit +
-      ' • ต้นทุน ' + item.cost + ' บาท' +
-      ' • หมวดหมู่ ' + (item.category || 'ไม่ระบุ');
-
+    card.appendChild(name);
+    [
+      'รหัส ' + item.code,
+      'หน่วย ' + item.unit,
+      'ต้นทุน ' + Number(item.cost || 0).toLocaleString('th-TH') + ' บาท',
+      'ขั้นต่ำ ' + Number(item.minimum || 0).toLocaleString('th-TH') + ' ' + item.unit,
+      'หมวดหมู่ ' + (item.category || 'ไม่ระบุ'),
+      item.note ? 'หมายเหตุ ' + item.note : ''
+    ].filter(Boolean).forEach(value => {
+      const detail = document.createElement('span');
+      detail.textContent = value;
+      card.appendChild(detail);
+    });
     const editButton = document.createElement('button');
     editButton.type = 'button';
     editButton.textContent = 'แก้ไข';
     editButton.className = 'edit-button';
     editButton.addEventListener('click', () => editInventory(item.code));
-
-    div.appendChild(name);
-    div.appendChild(detail);
-    div.appendChild(editButton);
-    list.appendChild(div);
+    card.appendChild(editButton);
+    list.appendChild(card);
   });
 }
 
