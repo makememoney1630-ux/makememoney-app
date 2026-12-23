@@ -1324,6 +1324,11 @@
       font-size: 12px;
     }
 
+    /* ซ่อนแถบคำนวณทันทีเมื่อโหลดข้อมูลเสร็จ */
+    .stock-check-summary[hidden] {
+      display: none !important;
+    }
+
     .stock-check-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2820,8 +2825,9 @@ function updateStockCheckCompletion() {
 
   const allSaved = stockCheckItems.every(item => item.alreadyChecked);
   title.textContent = 'ตรวจนับสต๊อกครบแล้ว';
+  // เมื่อบันทึกครบแล้ว ให้คงกรอบสีเขียวไว้ แต่เอาข้อความชวนกดบันทึกออก
   text.textContent = allSaved
-    ? 'บันทึกข้อมูลเรียบร้อยแล้ว'
+    ? ''
     : 'กรอกข้อมูลครบทุกวัตถุดิบแล้ว กรุณากดบันทึกผลการตรวจสต๊อก';
 }
 
