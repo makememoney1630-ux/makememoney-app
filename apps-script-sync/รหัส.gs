@@ -2858,9 +2858,55 @@ function saveStockBatch(data) {
       ];
     });
 
-    const startRow = Math.max(CONFIG.DATA_START_ROW, sh.getLastRow() + 1);
-    sh.getRange(startRow, 1, prepared.length, headers.length).setValues(prepared);
+   
+    const firstRow = CONFIG.DATA_START_ROW;
+    const maxRows = sh.getMaxRows();
+    const rowCount = maxRows - firstRow + 1;
+
+    // อ่านเฉพาะคอลัมน์ข้อมูล ไม่อ่าน H และ J เพราะเป็นคอลัมน์สูตร
+    const dataAG = sh.getRange(firstRow, 1, rowCount, 7).getValues();
+    const dataI = sh.getRange(firstRow, 9, rowCount, 1).getValues();
+    const dataK = sh.getRange(firstRow, 11, rowCount, 1).getValues();
+
+    // หาแถวว่างต่อเนื่องให้เพียงพอกับจำนวนรายการ
+    let startRow = -1;
+    let emptyCount = 0;
+
+    for (let i = 0; i < rowCount; i++) {
+      const emptyAG = dataAG[i].every(v => v === '' || v === null);
+      const emptyI = dataI[i][0] === '' || dataI[i][0] === null;
+      const emptyK = dataK[i][0] === '' || dataK[i][0] === null;
+
+      if (emptyAG && emptyI && emptyK) {
+        emptyCount++;
+
+        if (emptyCount === prepared.length) {
+          startRow = firstRow + i - prepared.length + 1;
+          break;
+        }
+      } else {
+        emptyCount = 0;
+      }
+    }
+
+    // หากไม่มีพื้นที่ว่างต่อเนื่อง ให้เพิ่มแถวใหม่ท้ายชีต
+    if (startRow === -1) {
+      sh.insertRowsAfter(maxRows, prepared.length);
+      startRow = maxRows + 1;
+    }
+
+    // บันทึกเฉพาะคอลัมน์ที่ไม่ใช่สูตร
+    sh.getRange(startRow, 1, prepared.length, 7)
+      .setValues(prepared.map(row => row.slice(0, 7)));
+
+    sh.getRange(startRow, 9, prepared.length, 1)
+      .setValues(prepared.map(row => [row[8]]));
+
+    sh.getRange(startRow, 11, prepared.length, 1)
+      .setValues(prepared.map(row => [row[10]]));
+
     SpreadsheetApp.flush();
+
 
     return {
       success: true,
