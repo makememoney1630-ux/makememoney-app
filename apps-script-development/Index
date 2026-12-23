@@ -2740,6 +2740,7 @@ function renderStockCheckItems() {
       openingInput.addEventListener('input', () => {
         item.openingInput = openingInput.value;
         updateStockCheckCardState(card, item);
+        updateStockCheckCompletion();
       });
       openingLabel.appendChild(openingInput);
       card.appendChild(openingLabel);
@@ -2760,6 +2761,7 @@ function renderStockCheckItems() {
       item.remainingInput = actualInput.value;
       updateStockCheckCardState(card, item);
       updateStockCheckSummary();
+      updateStockCheckCompletion();
     });
     actualLabel.appendChild(actualInput);
     card.appendChild(actualLabel);
