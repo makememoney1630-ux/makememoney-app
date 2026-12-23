@@ -1325,8 +1325,14 @@
     }
 
     /* ซ่อนแถบคำนวณทันทีเมื่อโหลดข้อมูลเสร็จ */
-    .stock-check-summary[hidden] {
+    #stockCheckSummary[hidden] {
       display: none !important;
+      visibility: hidden !important;
+      height: 0 !important;
+      min-height: 0 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      overflow: hidden !important;
     }
 
     .stock-check-grid {
@@ -1833,7 +1839,7 @@
       <input type="search" id="stockSearch" placeholder="พิมพ์ชื่อวัตถุดิบ..." oninput="filterStockCheckItems()">
     </div>
 
-    <div id="stockCheckSummary" class="stock-check-summary">
+    <div id="stockCheckSummary" class="stock-check-summary" hidden style="display:none">
       กำลังโหลดรายการวัตถุดิบ...
     </div>
 
@@ -2707,6 +2713,7 @@ function renderStockCheckItems() {
   if (!stockCheckItems.length) {
     grid.textContent = 'ยังไม่มีวัตถุดิบในทะเบียน';
     summary.hidden = true;
+    summary.style.display = 'none';
     updateStockCheckCompletion();
     return;
   }
@@ -2978,10 +2985,14 @@ function saveStockBatchNow() {
   google.script.run
     .withSuccessHandler(() => {
       stockCheckSavedForDate = date;
+      const completeText = document.getElementById('stockCheckCompleteText');
+      if (completeText) completeText.textContent = '';
       button.disabled = false;
       button.textContent = 'บันทึกผลการตรวจสต๊อก';
       message.className = 'message ok';
       message.textContent = 'บันทึกผลการตรวจสต๊อกเรียบร้อยแล้ว';
+
+      updateStockCheckCompletion();
 
       openAppModal({
         title: 'บันทึกสำเร็จ',
