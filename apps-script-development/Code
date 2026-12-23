@@ -1714,11 +1714,18 @@ function updateTodayPurchase(rowNumber, data) {
       (quantity * price + Number.EPSILON) * 100
     ) / 100;
 
-    sh.getRange(row, 3).setValue(quantity);
-    sh.getRange(row, 5).setValue(price);
-    sh.getRange(row, 6).setValue(total);
-    sh.getRange(row, 7).setValue(String(data.vendor || '').trim());
-    sh.getRange(row, 8).setValue(String(data.note || '').trim());
+    // เขียนเฉพาะเซลล์ที่ไม่มีสูตร เพื่อไม่ทับสูตรที่อาจมีในชีตซื้อวัตถุดิบ
+    const editableColumns = [
+      [3, quantity],
+      [5, price],
+      [6, total],
+      [7, String(data.vendor || '').trim()],
+      [8, String(data.note || '').trim()]
+    ];
+    editableColumns.forEach(([column, value]) => {
+      const cell = sh.getRange(row, column);
+      if (!cell.getFormula()) cell.setValue(value);
+    });
 
     SpreadsheetApp.flush();
 
@@ -1781,8 +1788,12 @@ function deleteTodayPurchase(rowNumber) {
 
     checkPurchaseStockImpact(current[1], purchaseDate);
 
-    // ล้างข้อมูลในแถวเดิม ไม่ลบแถวทั้งแถว
-    sh.getRange(row, 1, 1, 9).clearContent();
+    // ล้างเฉพาะเซลล์ที่ไม่มีสูตร เพื่อรักษาสูตรเดิมในแถว
+    const targetRange = sh.getRange(row, 1, 1, 9);
+    const formulas = targetRange.getFormulas()[0];
+    formulas.forEach((formula, index) => {
+      if (!formula) sh.getRange(row, index + 1).clearContent();
+    });
 
     SpreadsheetApp.flush();
 
