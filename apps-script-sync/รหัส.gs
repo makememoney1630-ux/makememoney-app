@@ -1714,11 +1714,18 @@ function updateTodayPurchase(rowNumber, data) {
       (quantity * price + Number.EPSILON) * 100
     ) / 100;
 
-    sh.getRange(row, 3).setValue(quantity);
-    sh.getRange(row, 5).setValue(price);
-    sh.getRange(row, 6).setValue(total);
-    sh.getRange(row, 7).setValue(String(data.vendor || '').trim());
-    sh.getRange(row, 8).setValue(String(data.note || '').trim());
+    // เขียนเฉพาะเซลล์ที่ไม่มีสูตร เพื่อไม่ทับสูตรที่อาจมีในชีตซื้อวัตถุดิบ
+    const editableColumns = [
+      [3, quantity],
+      [5, price],
+      [6, total],
+      [7, String(data.vendor || '').trim()],
+      [8, String(data.note || '').trim()]
+    ];
+    editableColumns.forEach(([column, value]) => {
+      const cell = sh.getRange(row, column);
+      if (!cell.getFormula()) cell.setValue(value);
+    });
 
     SpreadsheetApp.flush();
 
@@ -1781,8 +1788,12 @@ function deleteTodayPurchase(rowNumber) {
 
     checkPurchaseStockImpact(current[1], purchaseDate);
 
-    // ล้างข้อมูลในแถวเดิม ไม่ลบแถวทั้งแถว
-    sh.getRange(row, 1, 1, 9).clearContent();
+    // ล้างเฉพาะเซลล์ที่ไม่มีสูตร เพื่อรักษาสูตรเดิมในแถว
+    const targetRange = sh.getRange(row, 1, 1, 9);
+    const formulas = targetRange.getFormulas()[0];
+    formulas.forEach((formula, index) => {
+      if (!formula) sh.getRange(row, index + 1).clearContent();
+    });
 
     SpreadsheetApp.flush();
 
@@ -3023,7 +3034,13 @@ function updateStockBatch(batchId, items) {
     if (submittedRows.size !== expectedRows.size) {
       throw new Error('กรุณาแก้ไขข้อมูลของทั้งชุด ไม่สามารถบันทึกเพียงบางรายการได้');
     }
-    prepared.forEach(x => context.sheet.getRange(x.row, 3, 1, 8).setValues([x.values]));
+    // เขียนเฉพาะคอลัมน์ที่เป็นข้อมูลจริง โดยเว้น H และ J ซึ่งเป็นคอลัมน์สูตร
+    prepared.forEach(x => {
+      context.sheet.getRange(x.row, 3, 1, 5)
+        .setValues([x.values.slice(0, 5)]); // C:G
+      context.sheet.getRange(x.row, 9)
+        .setValue(x.values[6]); // I
+    });
     SpreadsheetApp.flush();
     return { success: true, message: 'แก้ไขชุดตรวจสต๊อกเรียบร้อยแล้ว' };
   } finally {
@@ -3036,7 +3053,12 @@ function deleteStockBatch(batchId) {
   lock.waitLock(30000);
   try {
     const context = getStockBatchContext(batchId);
-    context.batchRows.forEach(x => context.sheet.getRange(x.row, 1, 1, 11).clearContent());
+    // ล้างเฉพาะข้อมูล A:G, I และ K เพื่อรักษาสูตร H และ J
+    context.batchRows.forEach(x => {
+      context.sheet.getRange(x.row, 1, 1, 7).clearContent(); // A:G
+      context.sheet.getRange(x.row, 9).clearContent(); // I
+      context.sheet.getRange(x.row, 11).clearContent(); // K
+    });
     SpreadsheetApp.flush();
     return { success: true, count: context.batchRows.length };
   } finally {
@@ -3052,7 +3074,10 @@ function deleteStockBatchItem(batchId, rowNumber) {
     const row = Number(rowNumber);
     const target = context.batchRows.find(x => x.row === row);
     if (!target) throw new Error('ไม่พบรายการนี้ในชุดตรวจสต๊อก');
-    context.sheet.getRange(row, 1, 1, 11).clearContent();
+    // ล้างเฉพาะข้อมูล A:G, I และ K เพื่อรักษาสูตร H และ J
+    context.sheet.getRange(row, 1, 1, 7).clearContent(); // A:G
+    context.sheet.getRange(row, 9).clearContent(); // I
+    context.sheet.getRange(row, 11).clearContent(); // K
     SpreadsheetApp.flush();
     return { success: true };
   } finally {
