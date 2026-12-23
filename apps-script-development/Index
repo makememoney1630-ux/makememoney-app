@@ -1828,9 +1828,6 @@
 
     </div>
   </section>
-
-    </div>
-  </section>
   <div id="inventoryFormModal" class="inventory-form-modal" hidden>
     <div class="inventory-form-backdrop" onclick="closeInventoryForm()"></div>
     <div class="inventory-form-card" role="dialog" aria-modal="true" aria-labelledby="inventoryFormTitle">
