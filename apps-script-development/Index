@@ -1841,7 +1841,7 @@
         <div class="two"><div class="field"><label>ต้นทุนอ้างอิงต่อหน่วย</label><input type="number" name="cost" min="0" step="0.01" inputmode="decimal" value="0"></div><div class="field"><label>ขั้นต่ำแจ้งเตือน</label><input type="number" name="minimum" min="0" step="0.01" inputmode="decimal" value="0"></div></div>
         <div class="field"><label>หมายเหตุ</label><textarea name="note"></textarea></div>
         <button class="save" type="submit">เพิ่มวัตถุดิบ</button>
-        <button class="cancel" id="cancelEditButton" type="button" onclick="cancelInventoryEdit()" hidden>ยกเลิก</button>
+        <button class="cancel" id="cancelEditButton" type="button" onclick="cancelInventoryEdit()">ยกเลิก</button>
         <div class="message"></div>
       </form>
     </div>
@@ -2468,7 +2468,6 @@ function resetInventoryEditMode() {
   form.querySelector('button[type="submit"]').textContent = 'เพิ่มวัตถุดิบ';
 
   document.getElementById('editHint').hidden = true;
-  document.getElementById('cancelEditButton').hidden = true;
 }
 
 // ยกเลิกการแก้ไข
