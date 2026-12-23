@@ -2858,9 +2858,55 @@ function saveStockBatch(data) {
       ];
     });
 
-    const startRow = Math.max(CONFIG.DATA_START_ROW, sh.getLastRow() + 1);
-    sh.getRange(startRow, 1, prepared.length, headers.length).setValues(prepared);
+   
+    const firstRow = CONFIG.DATA_START_ROW;
+    const maxRows = sh.getMaxRows();
+    const rowCount = maxRows - firstRow + 1;
+
+    // อ่านเฉพาะคอลัมน์ข้อมูล ไม่อ่าน H และ J เพราะเป็นคอลัมน์สูตร
+    const dataAG = sh.getRange(firstRow, 1, rowCount, 7).getValues();
+    const dataI = sh.getRange(firstRow, 9, rowCount, 1).getValues();
+    const dataK = sh.getRange(firstRow, 11, rowCount, 1).getValues();
+
+    // หาแถวว่างต่อเนื่องให้เพียงพอกับจำนวนรายการ
+    let startRow = -1;
+    let emptyCount = 0;
+
+    for (let i = 0; i < rowCount; i++) {
+      const emptyAG = dataAG[i].every(v => v === '' || v === null);
+      const emptyI = dataI[i][0] === '' || dataI[i][0] === null;
+      const emptyK = dataK[i][0] === '' || dataK[i][0] === null;
+
+      if (emptyAG && emptyI && emptyK) {
+        emptyCount++;
+
+        if (emptyCount === prepared.length) {
+          startRow = firstRow + i - prepared.length + 1;
+          break;
+        }
+      } else {
+        emptyCount = 0;
+      }
+    }
+
+    // หากไม่มีพื้นที่ว่างต่อเนื่อง ให้เพิ่มแถวใหม่ท้ายชีต
+    if (startRow === -1) {
+      sh.insertRowsAfter(maxRows, prepared.length);
+      startRow = maxRows + 1;
+    }
+
+    // บันทึกเฉพาะคอลัมน์ที่ไม่ใช่สูตร
+    sh.getRange(startRow, 1, prepared.length, 7)
+      .setValues(prepared.map(row => row.slice(0, 7)));
+
+    sh.getRange(startRow, 9, prepared.length, 1)
+      .setValues(prepared.map(row => [row[8]]));
+
+    sh.getRange(startRow, 11, prepared.length, 1)
+      .setValues(prepared.map(row => [row[10]]));
+
     SpreadsheetApp.flush();
+
 
     return {
       success: true,
@@ -2977,7 +3023,13 @@ function updateStockBatch(batchId, items) {
     if (submittedRows.size !== expectedRows.size) {
       throw new Error('กรุณาแก้ไขข้อมูลของทั้งชุด ไม่สามารถบันทึกเพียงบางรายการได้');
     }
-    prepared.forEach(x => context.sheet.getRange(x.row, 3, 1, 8).setValues([x.values]));
+    // เขียนเฉพาะคอลัมน์ที่เป็นข้อมูลจริง โดยเว้น H และ J ซึ่งเป็นคอลัมน์สูตร
+    prepared.forEach(x => {
+      context.sheet.getRange(x.row, 3, 1, 5)
+        .setValues([x.values.slice(0, 5)]); // C:G
+      context.sheet.getRange(x.row, 9)
+        .setValue(x.values[6]); // I
+    });
     SpreadsheetApp.flush();
     return { success: true, message: 'แก้ไขชุดตรวจสต๊อกเรียบร้อยแล้ว' };
   } finally {
@@ -2990,7 +3042,12 @@ function deleteStockBatch(batchId) {
   lock.waitLock(30000);
   try {
     const context = getStockBatchContext(batchId);
-    context.batchRows.forEach(x => context.sheet.getRange(x.row, 1, 1, 11).clearContent());
+    // ล้างเฉพาะข้อมูล A:G, I และ K เพื่อรักษาสูตร H และ J
+    context.batchRows.forEach(x => {
+      context.sheet.getRange(x.row, 1, 1, 7).clearContent(); // A:G
+      context.sheet.getRange(x.row, 9).clearContent(); // I
+      context.sheet.getRange(x.row, 11).clearContent(); // K
+    });
     SpreadsheetApp.flush();
     return { success: true, count: context.batchRows.length };
   } finally {
@@ -3006,7 +3063,10 @@ function deleteStockBatchItem(batchId, rowNumber) {
     const row = Number(rowNumber);
     const target = context.batchRows.find(x => x.row === row);
     if (!target) throw new Error('ไม่พบรายการนี้ในชุดตรวจสต๊อก');
-    context.sheet.getRange(row, 1, 1, 11).clearContent();
+    // ล้างเฉพาะข้อมูล A:G, I และ K เพื่อรักษาสูตร H และ J
+    context.sheet.getRange(row, 1, 1, 7).clearContent(); // A:G
+    context.sheet.getRange(row, 9).clearContent(); // I
+    context.sheet.getRange(row, 11).clearContent(); // K
     SpreadsheetApp.flush();
     return { success: true };
   } finally {
