@@ -390,27 +390,76 @@ function savePurchaseBatch(data) {
     'หมายเหตุ', 'เวลาบันทึก'
   ];
 
-  // ใช้เวลาเดียวกันทุกแถว เพื่อระบุว่าเป็นชุดบันทึกเดียวกัน
+  // เขียนข้อมูลทั้งชุดในครั้งเดียว
   const batchTimestamp = new Date();
-  const savedRows = [];
+  const values = preparedItems.map(item => [
+    date, item.name, item.quantity, item.unit,
+    item.price, item.total, item.vendor, item.note, batchTimestamp
+  ]);
 
-  preparedItems.forEach(item => {
-    const result = appendRecord('purchases', headers, [
-      date,
-      item.name,
-      item.quantity,
-      item.unit,
-      item.price,
-      item.total,
-      item.vendor,
-      item.note,
-      batchTimestamp
-    ]);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sh = checkHeaders('purchases', headers);
+    const startRow = CONFIG.DATA_START_ROW;
+    const maxRows = sh.getMaxRows();
+    const rowCount = maxRows - startRow + 1;
+    let existingValues = [];
+    let existingFormulas = [];
 
-    savedRows.push(result.row);
-  });
+    if (rowCount > 0) {
+      const existingRange = sh.getRange(startRow, 1, rowCount, headers.length);
+      existingValues = existingRange.getValues();
+      existingFormulas = existingRange.getFormulas();
+    }
 
-  return 'บันทึกการซื้อสำเร็จ ' + savedRows.length + ' รายการ';
+    // หาแถวว่างต่อเนื่องให้พอทั้งชุด โดยไม่นับเซลล์ที่มีสูตรเป็นข้อมูล
+    let targetRow = null;
+    let emptyRun = 0;
+    for (let r = 0; r < rowCount; r++) {
+      const hasData = existingValues[r].some((value, c) => {
+        if (existingFormulas[r][c]) return false;
+        return value !== '' && value !== null && String(value).trim() !== '';
+      });
+      emptyRun = hasData ? 0 : emptyRun + 1;
+      if (emptyRun >= values.length) {
+        targetRow = startRow + r - values.length + 1;
+        break;
+      }
+    }
+
+    if (targetRow === null) {
+      sh.insertRowsAfter(maxRows, values.length);
+      targetRow = maxRows + 1;
+    }
+
+    // เขียนเป็นชุดตามคอลัมน์ และคงสูตรเดิมไว้
+    for (let c = 0; c < headers.length; c++) {
+      const hasFormula = values.some((row, r) => {
+        const offset = targetRow - startRow + r;
+        return offset >= 0 && offset < existingFormulas.length &&
+          Boolean(existingFormulas[offset][c]);
+      });
+
+      if (!hasFormula) {
+        const columnValues = values.map(row => [row[c]]);
+        sh.getRange(targetRow, c + 1, values.length, 1).setValues(columnValues);
+      } else {
+        values.forEach((row, r) => {
+          const offset = targetRow - startRow + r;
+          const formulaExists = offset >= 0 && offset < existingFormulas.length &&
+            Boolean(existingFormulas[offset][c]);
+          if (!formulaExists) sh.getRange(targetRow + r, c + 1).setValue(row[c]);
+        });
+      }
+    }
+
+    SpreadsheetApp.flush();
+  } finally {
+    lock.releaseLock();
+  }
+
+  return 'บันทึกการซื้อสำเร็จ ' + values.length + ' รายการ';
 }
 
 
@@ -2662,6 +2711,12 @@ function saveStockBatch(data) {
       ? sh.getRange(CONFIG.DATA_START_ROW, 1, last - CONFIG.DATA_START_ROW + 1, 11).getValues()
       : [];
 
+    const purchaseSheet = sheet('purchases');
+    const purchaseLast = purchaseSheet.getLastRow();
+    const purchaseRows = purchaseLast >= CONFIG.DATA_START_ROW
+      ? purchaseSheet.getRange(CONFIG.DATA_START_ROW, 1, purchaseLast - CONFIG.DATA_START_ROW + 1, 9).getValues()
+      : [];
+
     const seen = new Set();
     const prepared = data.items.map((row, index) => {
       const item = findInventory(row.material || row.code);
@@ -2709,11 +2764,6 @@ function saveStockBatch(data) {
         throw new Error('ไม่สามารถตรวจย้อนหลัง: ' + item.name + ' มีผลตรวจที่ใหม่กว่าวันที่เลือก');
       }
 
-      const purchaseSheet = sheet('purchases');
-      const purchaseLast = purchaseSheet.getLastRow();
-      const purchaseRows = purchaseLast >= CONFIG.DATA_START_ROW
-        ? purchaseSheet.getRange(CONFIG.DATA_START_ROW, 1, purchaseLast - CONFIG.DATA_START_ROW + 1, 9).getValues()
-        : [];
       const previousDay = previous
         ? Number(Utilities.formatDate(previous[0], timezone, 'yyyyMMdd'))
         : null;
