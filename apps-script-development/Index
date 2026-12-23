@@ -2756,7 +2756,6 @@ function renderStockCheckItems() {
       openingInput.value = item.openingInput;
       openingInput.addEventListener('input', () => {
         item.openingInput = openingInput.value;
-        stockCheckSavedForDate = '';
         updateStockCheckCardState(card, item);
         updateStockCheckCompletion();
       });
@@ -2777,7 +2776,6 @@ function renderStockCheckItems() {
     actualInput.value = item.remainingInput;
     actualInput.addEventListener('input', () => {
       item.remainingInput = actualInput.value;
-      stockCheckSavedForDate = '';
       updateStockCheckCardState(card, item);
       updateStockCheckSummary();
       updateStockCheckCompletion();
