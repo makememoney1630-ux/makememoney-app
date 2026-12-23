@@ -1890,7 +1890,7 @@
   <section id="inventory" class="panel">
     <div class="inventory-page-header">
       <h2>ทะเบียนวัตถุดิบ</h2>
-      <button type="button" class="save inventory-add-trigger" onclick="openInventoryForm()">
+      <button type="button" class="save inventory-add-trigger" onclick="openInventoryForm('add')">
         + เพิ่มวัตถุดิบ
       </button>
     </div>
@@ -2588,7 +2588,13 @@ function editInventory(code) {
 }
 
 // เปิด/ปิด Popup เพิ่มหรือแก้ไขวัตถุดิบ
-function openInventoryForm() {
+function openInventoryForm(mode) {
+  if (mode === 'add') {
+    resetInventoryEditMode();
+    const message = document.getElementById('inventoryForm').querySelector('.message');
+    message.className = 'message';
+    message.textContent = '';
+  }
   const modal = document.getElementById('inventoryFormModal');
   if (modal) modal.hidden = false;
 }
