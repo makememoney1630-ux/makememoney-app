@@ -582,6 +582,103 @@
       color: var(--muted);
     }
 
+    /* ===== Inventory catalogue cards and add/edit modal ===== */
+    .inventory-page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .inventory-page-header h2 { margin: 0; }
+    .inventory-add-trigger { width: auto; flex: 0 0 auto; }
+    #inventoryList.inventory-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      align-items: stretch;
+    }
+    #inventoryList .inventory-card {
+      min-width: 0;
+      margin: 0;
+      padding: 13px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      border-left: 4px solid var(--accent);
+      background: var(--card);
+      box-shadow: 0 3px 10px rgba(55,38,24,.045);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    #inventoryList .inventory-card strong {
+      overflow-wrap: anywhere;
+      line-height: 1.4;
+      margin: 0;
+    }
+    #inventoryList .inventory-card .inventory-card-detail {
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--muted);
+      overflow-wrap: anywhere;
+      flex: 1;
+    }
+    #inventoryList .inventory-card .edit-button {
+      align-self: flex-start;
+      margin-top: 4px;
+    }
+    .inventory-form-modal[hidden] { display: none !important; }
+    .inventory-form-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .inventory-form-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(25,20,17,.58);
+    }
+    .inventory-form-dialog {
+      position: relative;
+      z-index: 1;
+      width: min(100%, 520px);
+      max-height: min(88vh, 760px);
+      overflow-y: auto;
+      padding: 18px;
+      border-radius: 18px;
+      background: var(--card);
+      box-shadow: 0 18px 55px rgba(0,0,0,.24);
+    }
+    .inventory-form-dialog-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .inventory-form-dialog-header h3 { margin: 0; }
+    .inventory-modal-close {
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      color: var(--text);
+      font-size: 24px;
+      line-height: 1;
+    }
+    @media (max-width: 380px) {
+      #inventoryList.inventory-grid { gap: 7px; }
+      #inventoryList .inventory-card { padding: 9px; }
+      .inventory-page-header { align-items: flex-start; }
+      .inventory-add-trigger { padding: 10px 11px; font-size: 12px; }
+    }
+
     .edit-hint {
       background: var(--accent-soft);
       border-radius: 12px;
@@ -1299,32 +1396,7 @@
     .stock-check-card.is-match { background: #f0f8ef; border-color: #d6e9d2; }
     .stock-check-card.is-short { background: #fff0ef; border-color: #f3d0cc; }
     .stock-check-card.is-over { background: #fff8e8; border-color: #f1e0b7; }
-    .stock-check-card.is-unchecked { background: #fff; }
-
-    .stock-check-card.is-checked {
-      background: #f7faf7;
-      border-color: #e0e9df;
-      opacity: .72;
-    }
-
-    .stock-check-checked-badge {
-      display: inline-block;
-      margin-left: 7px;
-      padding: 2px 7px;
-      border-radius: 999px;
-      background: #e3f2e2;
-      color: #347b3d;
-      font-size: 10px;
-      font-weight: 750;
-      vertical-align: middle;
-      white-space: nowrap;
-    }
-
-    .stock-check-card.is-checked input:disabled {
-      background: #edf1ed;
-      color: #8a9389;
-      border-color: #e0e6df;
-    }
+    .stock-check-card.is-unchecked { background: #f4f8ff; border-color: #d8e5f5; }
 
     .stock-check-name {
       min-height: 34px;
@@ -1816,8 +1888,20 @@
 
   <!-- INVENTORY -->
   <section id="inventory" class="panel">
-    <h2>ทะเบียนวัตถุดิบ</h2>
+    <div class="inventory-page-header">
+      <h2>ทะเบียนวัตถุดิบ</h2>
+      <button type="button" class="save inventory-add-trigger" onclick="openInventoryForm()">
+        + เพิ่มวัตถุดิบ
+      </button>
+    </div>
 
+    <div id="inventoryFormModal" class="inventory-form-modal" hidden>
+      <div class="inventory-form-backdrop" onclick="closeInventoryForm()"></div>
+      <div class="inventory-form-dialog" role="dialog" aria-modal="true" aria-labelledby="inventoryFormTitle">
+        <div class="inventory-form-dialog-header">
+          <h3 id="inventoryFormTitle">เพิ่มวัตถุดิบ</h3>
+          <button type="button" class="inventory-modal-close" aria-label="ปิด" onclick="closeInventoryForm()">×</button>
+        </div>
     <form id="inventoryForm" onsubmit="submitForm(event,'saveInventory',inventoryData)">
 
       <input type="hidden" name="code">
@@ -1871,6 +1955,8 @@
 
       <div class="message"></div>
     </form>
+      </div>
+    </div>
 
     <div class="inventory-list">
       <h2>รายการวัตถุดิบ</h2>
@@ -2417,6 +2503,7 @@ function submitForm(event, fn, dataFn) {
 
       if (fn === 'saveInventory') {
         resetInventoryEditMode();
+        closeInventoryForm();
       }
 
       button.disabled = false;
@@ -2496,7 +2583,19 @@ function editInventory(code) {
   message.className = 'message';
   message.textContent = '';
 
-  form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  document.getElementById('inventoryFormTitle').textContent = 'แก้ไขวัตถุดิบ';
+  openInventoryForm();
+}
+
+// เปิด/ปิด Popup เพิ่มหรือแก้ไขวัตถุดิบ
+function openInventoryForm() {
+  const modal = document.getElementById('inventoryFormModal');
+  if (modal) modal.hidden = false;
+}
+
+function closeInventoryForm() {
+  const modal = document.getElementById('inventoryFormModal');
+  if (modal) modal.hidden = true;
 }
 
 // คืนฟอร์มเป็นโหมดเพิ่มวัตถุดิบ
@@ -2513,11 +2612,14 @@ function resetInventoryEditMode() {
 
   document.getElementById('editHint').hidden = true;
   document.getElementById('cancelEditButton').hidden = true;
+  const title = document.getElementById('inventoryFormTitle');
+  if (title) title.textContent = 'เพิ่มวัตถุดิบ';
 }
 
 // ยกเลิกการแก้ไข
 function cancelInventoryEdit() {
   resetInventoryEditMode();
+  closeInventoryForm();
 
   const message = document.getElementById('inventoryForm').querySelector('.message');
   message.className = 'message';
@@ -2534,6 +2636,7 @@ function cancelInventoryEdit() {
 // ========================================
 let stockCheckItems = [];
 let stockCheckLoading = false;
+let stockCheckLoadedDate = '';
 
 function loadStockCheckData() {
   const dateInput = document.getElementById('stockCheckDate');
@@ -2541,17 +2644,38 @@ function loadStockCheckData() {
   const summary = document.getElementById('stockCheckSummary');
   if (!dateInput || !grid || !summary || !dateInput.value) return;
 
+  if (stockCheckLoadedDate !== dateInput.value) {
+    stockCheckItems = [];
+  }
   stockCheckLoading = true;
   grid.textContent = 'กำลังโหลดข้อมูลสต๊อก...';
   summary.textContent = 'กำลังคำนวณยอดในระบบ';
 
   google.script.run
     .withSuccessHandler(items => {
-      stockCheckItems = (items || []).map(item => ({
-        ...item,
-        remainingInput: '',
-        openingInput: item.hasPrevious ? String(item.opening) : ''
-      }));
+      const preservePending = stockCheckLoadedDate === dateInput.value;
+      const previousInputs = new Map(
+        preservePending
+          ? stockCheckItems.map(item => [item.code, {
+              remainingInput: item.remainingInput,
+              openingInput: item.openingInput
+            }])
+          : []
+      );
+
+      stockCheckItems = (items || []).map(item => {
+        const previousInput = previousInputs.get(item.code);
+        const canPreserve = previousInput && !item.alreadyChecked &&
+          !item.blockedByLaterRecord;
+        return {
+          ...item,
+          remainingInput: canPreserve ? previousInput.remainingInput : '',
+          openingInput: item.hasPrevious
+            ? String(item.opening)
+            : (canPreserve ? previousInput.openingInput : '')
+        };
+      });
+      stockCheckLoadedDate = dateInput.value;
       stockCheckLoading = false;
       renderStockCheckItems();
     })
@@ -2669,15 +2793,9 @@ function renderStockCheckItems() {
     card.appendChild(diff);
 
     if (item.alreadyChecked) {
-      card.classList.add('is-checked');
-      const checkedBadge = document.createElement('span');
-      checkedBadge.className = 'stock-check-checked-badge';
-      checkedBadge.textContent = 'ตรวจแล้ว';
-      name.appendChild(checkedBadge);
-
       const blocked = document.createElement('div');
       blocked.className = 'stock-check-blocked';
-      blocked.textContent = 'บันทึกผลตรวจแล้วในวันที่เลือก';
+      blocked.textContent = 'รายการนี้ตรวจแล้วในวันที่เลือก';
       card.appendChild(blocked);
       actualInput.disabled = true;
       if (!item.hasPrevious) {
@@ -3065,18 +3183,22 @@ function filterInventoryList() {
     return;
   }
 
+  list.classList.add('inventory-grid');
+
   filteredInventory.forEach(item => {
     const div = document.createElement('div');
-    div.className = 'item';
+    div.className = 'inventory-card';
 
     const name = document.createElement('strong');
     name.textContent = item.name;
 
     const detail = document.createElement('span');
+    detail.className = 'inventory-card-detail';
     detail.textContent =
       item.code +
       ' • ' + item.unit +
-      ' • ต้นทุน ' + item.cost + ' บาท' +
+      ' • ต้นทุน ' + Number(item.cost || 0).toLocaleString('th-TH') + ' บาท' +
+      ' • ขั้นต่ำ ' + Number(item.minimum || 0).toLocaleString('th-TH') +
       ' • หมวดหมู่ ' + (item.category || 'ไม่ระบุ');
 
     const editButton = document.createElement('button');
