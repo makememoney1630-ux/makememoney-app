@@ -60,6 +60,31 @@ function checkHeaders(key, expected) {
 
 
 
+// คัดลอกเฉพาะสูตรจากแถวก่อนหน้าไปยังแถวที่เพิ่มใหม่ โดยไม่แตะค่าหรือรูปแบบอื่น
+function copyFormulaColumnsToNewRows_(sh, dataStartRow, targetStartRow, rowCount, columns) {
+  if (rowCount <= 0) return;
+  columns.forEach(column => {
+    let sourceRow = 0;
+    let sourceFormula = '';
+    for (let row = targetStartRow - 1; row >= dataStartRow; row--) {
+      const formula = sh.getRange(row, column).getFormula();
+      if (!formula) continue;
+      if (/^=\s*(ARRAYFORMULA|ARRAY_CONSTRAIN)\s*\(/i.test(formula)) return;
+      sourceRow = row;
+      sourceFormula = formula;
+      break;
+    }
+    if (!sourceRow || !sourceFormula) return;
+    for (let offset = 0; offset < rowCount; offset++) {
+      const target = sh.getRange(targetStartRow + offset, column);
+      if (target.getFormula()) continue;
+      sh.getRange(sourceRow, column).copyTo(
+        target, SpreadsheetApp.CopyPasteType.PASTE_FORMULA, false
+      );
+    }
+  });
+}
+
 function appendRecord(key, headers, values) {
   const sh = checkHeaders(key, headers);
 
@@ -120,6 +145,8 @@ function appendRecord(key, headers, values) {
     if (targetRow === null) {
       sh.insertRowAfter(maxRows);
       targetRow = maxRows + 1;
+      copyFormulaColumnsToNewRows_(sh, startRow, targetRow, 1,
+        Array.from({ length: columnCount }, (_, i) => i + 1));
     }
 
     // เขียนข้อมูลโดยรักษาสูตรเดิม
@@ -431,25 +458,26 @@ function savePurchaseBatch(data) {
     if (targetRow === null) {
       sh.insertRowsAfter(maxRows, values.length);
       targetRow = maxRows + 1;
+      copyFormulaColumnsToNewRows_(sh, startRow, targetRow, values.length,
+        Array.from({ length: headers.length }, (_, i) => i + 1));
     }
 
-    // เขียนเป็นชุดตามคอลัมน์ และคงสูตรเดิมไว้
-    for (let c = 0; c < headers.length; c++) {
-      const hasFormula = values.some((row, r) => {
-        const offset = targetRow - startRow + r;
-        return offset >= 0 && offset < existingFormulas.length &&
-          Boolean(existingFormulas[offset][c]);
-      });
+    // อ่านสูตรจริงของช่วงเป้าหมายอีกครั้ง รวมถึงสูตรที่คัดลอกลงแถวใหม่
+    const targetFormulas = sh.getRange(
+      targetRow, 1, values.length, headers.length
+    ).getFormulas();
 
+    // เขียนเฉพาะเซลล์ที่ไม่มีสูตร
+    for (let c = 0; c < headers.length; c++) {
+      const hasFormula = targetFormulas.some(row => Boolean(row[c]));
       if (!hasFormula) {
-        const columnValues = values.map(row => [row[c]]);
-        sh.getRange(targetRow, c + 1, values.length, 1).setValues(columnValues);
+        sh.getRange(targetRow, c + 1, values.length, 1)
+          .setValues(values.map(row => [row[c]]));
       } else {
         values.forEach((row, r) => {
-          const offset = targetRow - startRow + r;
-          const formulaExists = offset >= 0 && offset < existingFormulas.length &&
-            Boolean(existingFormulas[offset][c]);
-          if (!formulaExists) sh.getRange(targetRow + r, c + 1).setValue(row[c]);
+          if (!targetFormulas[r][c]) {
+            sh.getRange(targetRow + r, c + 1).setValue(row[c]);
+          }
         });
       }
     }
@@ -1830,178 +1858,73 @@ function getPurchaseBatchKey_(record, rowNumber) {
 
 // แก้ไขรายการซื้อทั้งชุด
 function updateTodayPurchaseBatch(data) {
-  if (!data || !Array.isArray(data.items) || data.items.length === 0) {
-    throw new Error('ไม่พบรายการที่ต้องการแก้ไข');
-  }
-
+  if (!data || !Array.isArray(data.items) || data.items.length === 0) throw new Error('ไม่พบรายการที่ต้องการแก้ไข');
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
-
   try {
-    const sh = checkHeaders('purchases', [
-      'วันที่', 'วัตถุดิบ', 'จำนวนซื้อ', 'หน่วย',
-      'ราคาต่อหน่วย', 'ยอดซื้อรวม', 'ร้านค้า/ผู้ขาย',
-      'หมายเหตุ', 'เวลาบันทึก'
-    ]);
-
+    const sh = checkHeaders('purchases', ['วันที่','วัตถุดิบ','จำนวนซื้อ','หน่วย','ราคาต่อหน่วย','ยอดซื้อรวม','ร้านค้า/ผู้ขาย','หมายเหตุ','เวลาบันทึก']);
     const timezone = Session.getScriptTimeZone();
     const today = Utilities.formatDate(new Date(), timezone, 'yyyy-MM-dd');
     const seenRows = new Set();
-
-    // ตรวจสอบทุกรายการก่อนแก้ไขจริง
     const prepared = data.items.map((item, index) => {
       const rowNumber = Number(item.row);
-
-      if (
-        !Number.isInteger(rowNumber) ||
-        rowNumber < CONFIG.DATA_START_ROW ||
-        rowNumber > sh.getLastRow() ||
-        seenRows.has(rowNumber)
-      ) {
-        throw new Error('ตำแหน่งรายการที่ ' + (index + 1) + ' ไม่ถูกต้อง');
-      }
-
+      if (!Number.isInteger(rowNumber) || rowNumber < CONFIG.DATA_START_ROW || rowNumber > sh.getLastRow() || seenRows.has(rowNumber)) throw new Error('ตำแหน่งรายการที่ ' + (index + 1) + ' ไม่ถูกต้อง');
       seenRows.add(rowNumber);
-
       const current = sh.getRange(rowNumber, 1, 1, 9).getValues()[0];
-
-      if (!current[0] || !current[1]) {
-        throw new Error('ไม่พบรายการซื้อบางรายการในชุดนี้');
-      }
-
-      if (getPurchaseBatchKey_(current, rowNumber) !== String(data.batchId)) {
-        throw new Error('รายการในชุดนี้มีการเปลี่ยนแปลง กรุณาโหลดประวัติใหม่');
-      }
-
-      const purchaseDate = current[0] instanceof Date
-        ? current[0]
-        : parseDate(current[0]);
-
-      const recordDay = Utilities.formatDate(
-        purchaseDate, timezone, 'yyyy-MM-dd'
-      );
-
-      if (recordDay !== today) {
-        throw new Error('แก้ไขได้เฉพาะรายการซื้อของวันนี้');
-      }
-
+      if (!current[0] || !current[1]) throw new Error('ไม่พบรายการซื้อบางรายการในชุดนี้');
+      if (getPurchaseBatchKey_(current, rowNumber) !== String(data.batchId)) throw new Error('รายการในชุดนี้มีการเปลี่ยนแปลง กรุณาโหลดประวัติใหม่');
+      const purchaseDate = current[0] instanceof Date ? current[0] : parseDate(current[0]);
+      if (Utilities.formatDate(purchaseDate, timezone, 'yyyy-MM-dd') !== today) throw new Error('แก้ไขได้เฉพาะรายการซื้อของวันนี้');
       checkPurchaseStockImpact(current[1], purchaseDate);
-
       const quantity = amount(item.quantity, 'จำนวนซื้อ', false);
       const price = amount(item.price, 'ราคาต่อหน่วย', true);
-      const total = Math.round(
-        (quantity * price + Number.EPSILON) * 100
-      ) / 100;
-
-      return {
-        row: rowNumber,
-        quantity: quantity,
-        price: price,
-        total: total,
-        vendor: String(item.vendor || '').trim(),
-        note: String(item.note || '').trim()
-      };
+      return { row: rowNumber, quantity, price, total: Math.round((quantity * price + Number.EPSILON) * 100) / 100, vendor: String(item.vendor || '').trim(), note: String(item.note || '').trim() };
     });
-
     prepared.forEach(item => {
-      sh.getRange(item.row, 3, 1, 1).setValue(item.quantity);
-      sh.getRange(item.row, 5, 1, 4).setValues([[
-        item.price,
-        item.total,
-        item.vendor,
-        item.note
-      ]]);
+      const formulas = sh.getRange(item.row, 1, 1, 9).getFormulas()[0];
+      const updates = {3:item.quantity,5:item.price,6:item.total,7:item.vendor,8:item.note};
+      Object.keys(updates).forEach(key => {
+        const column = Number(key);
+        if (!formulas[column - 1]) sh.getRange(item.row, column).setValue(updates[column]);
+      });
     });
-
     SpreadsheetApp.flush();
-
-    return {
-      success: true,
-      message: 'แก้ไขรายการซื้อทั้งชุดสำเร็จ'
-    };
-
-  } finally {
-    lock.releaseLock();
-  }
+    return { success: true, message: 'แก้ไขรายการซื้อทั้งชุดสำเร็จ' };
+  } finally { lock.releaseLock(); }
 }
 
 
 // ลบรายการซื้อทั้งชุด
 function deleteTodayPurchaseBatch(data) {
-  if (!data || !Array.isArray(data.rows) || data.rows.length === 0) {
-    throw new Error('ไม่พบรายการที่ต้องการลบ');
-  }
-
+  if (!data || !Array.isArray(data.rows) || data.rows.length === 0) throw new Error('ไม่พบรายการที่ต้องการลบ');
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
-
   try {
-    const sh = checkHeaders('purchases', [
-      'วันที่', 'วัตถุดิบ', 'จำนวนซื้อ', 'หน่วย',
-      'ราคาต่อหน่วย', 'ยอดซื้อรวม', 'ร้านค้า/ผู้ขาย',
-      'หมายเหตุ', 'เวลาบันทึก'
-    ]);
-
+    const sh = checkHeaders('purchases', ['วันที่','วัตถุดิบ','จำนวนซื้อ','หน่วย','ราคาต่อหน่วย','ยอดซื้อรวม','ร้านค้า/ผู้ขาย','หมายเหตุ','เวลาบันทึก']);
     const timezone = Session.getScriptTimeZone();
     const today = Utilities.formatDate(new Date(), timezone, 'yyyy-MM-dd');
-    const seenRows = new Set();
-    const rowsToDelete = [];
-
-    // ตรวจสอบทุกรายการก่อนลบจริง
+    const seenRows = new Set(), rowsToDelete = [];
     data.rows.forEach(rowValue => {
       const rowNumber = Number(rowValue);
-
-      if (
-        !Number.isInteger(rowNumber) ||
-        rowNumber < CONFIG.DATA_START_ROW ||
-        rowNumber > sh.getLastRow() ||
-        seenRows.has(rowNumber)
-      ) {
-        throw new Error('ตำแหน่งรายการไม่ถูกต้อง');
-      }
-
+      if (!Number.isInteger(rowNumber) || rowNumber < CONFIG.DATA_START_ROW || rowNumber > sh.getLastRow() || seenRows.has(rowNumber)) throw new Error('ตำแหน่งรายการไม่ถูกต้อง');
       seenRows.add(rowNumber);
-
       const current = sh.getRange(rowNumber, 1, 1, 9).getValues()[0];
-
-      if (!current[0] || !current[1]) {
-        throw new Error('ไม่พบรายการซื้อบางรายการในชุดนี้');
-      }
-
-      if (getPurchaseBatchKey_(current, rowNumber) !== String(data.batchId)) {
-        throw new Error('รายการในชุดนี้มีการเปลี่ยนแปลง กรุณาโหลดประวัติใหม่');
-      }
-
-      const purchaseDate = current[0] instanceof Date
-        ? current[0]
-        : parseDate(current[0]);
-
-      const recordDay = Utilities.formatDate(
-        purchaseDate, timezone, 'yyyy-MM-dd'
-      );
-
-      if (recordDay !== today) {
-        throw new Error('ลบได้เฉพาะรายการซื้อของวันนี้');
-      }
-
+      if (!current[0] || !current[1]) throw new Error('ไม่พบรายการซื้อบางรายการในชุดนี้');
+      if (getPurchaseBatchKey_(current, rowNumber) !== String(data.batchId)) throw new Error('รายการในชุดนี้มีการเปลี่ยนแปลง กรุณาโหลดประวัติใหม่');
+      const purchaseDate = current[0] instanceof Date ? current[0] : parseDate(current[0]);
+      if (Utilities.formatDate(purchaseDate, timezone, 'yyyy-MM-dd') !== today) throw new Error('ลบได้เฉพาะรายการซื้อของวันนี้');
       checkPurchaseStockImpact(current[1], purchaseDate);
       rowsToDelete.push(rowNumber);
     });
-
     rowsToDelete.forEach(rowNumber => {
-      sh.getRange(rowNumber, 1, 1, 9).clearContent();
+      const formulas = sh.getRange(rowNumber, 1, 1, 9).getFormulas()[0];
+      for (let column = 1; column <= 9; column++) {
+        if (!formulas[column - 1]) sh.getRange(rowNumber, column).clearContent();
+      }
     });
-
     SpreadsheetApp.flush();
-
-    return {
-      success: true,
-      message: 'ลบรายการซื้อทั้งชุดสำเร็จ'
-    };
-
-  } finally {
-    lock.releaseLock();
-  }
+    return { success: true, message: 'ลบรายการซื้อทั้งชุดสำเร็จ' };
+  } finally { lock.releaseLock(); }
 }
 
 
@@ -2425,16 +2348,9 @@ function updateTodayStock(rowNumber, data) {
         ? 'ต่ำกว่าขั้นต่ำ'
         : 'ปกติ';
 
-    sh.getRange(row, 3, 1, 8).setValues([[
-      opening,
-      purchases,
-      remaining,
-      used,
-      item.unit,
-      item.cost,
-      used * item.cost,
-      status
-    ]]);
+    // เขียนเฉพาะ C:G และ I เพื่อเว้นสูตรใน H และ J
+    sh.getRange(row, 3, 1, 5).setValues([[opening, purchases, remaining, used, item.unit]]);
+    sh.getRange(row, 9).setValue(used * item.cost);
 
     SpreadsheetApp.flush();
 
@@ -2542,7 +2458,10 @@ function deleteTodayStock(rowNumber) {
       );
     }
 
-    sh.getRange(row, 1, 1, 11).clearContent();
+    // ล้างเฉพาะ A:G, I และ K เพื่อรักษาสูตร H และ J
+    sh.getRange(row, 1, 1, 7).clearContent();
+    sh.getRange(row, 9).clearContent();
+    sh.getRange(row, 11).clearContent();
 
     SpreadsheetApp.flush();
 
@@ -2852,6 +2771,10 @@ function saveStockBatch(data) {
       const actual = amount(row.remaining, 'ยอดนับจริงของ ' + item.name, true);
       const expected = opening + purchases;
       const used = expected - actual;
+      if (used < 0) {
+        throw new Error('ยอดใช้ไปติดลบของ ' + item.name +
+          ' กรุณาตรวจสอบยอดยกมา ยอดซื้อ และยอดคงเหลือ');
+      }
       const status = actual <= item.minimum ? 'ต่ำกว่าขั้นต่ำ' : 'ปกติ';
 
       return [
@@ -2904,6 +2827,7 @@ function saveStockBatch(data) {
     if (startRow === -1) {
       sh.insertRowsAfter(maxRows, prepared.length);
       startRow = maxRows + 1;
+      copyFormulaColumnsToNewRows_(sh, firstRow, startRow, prepared.length, [8, 10]);
     }
 
     // บันทึกเฉพาะคอลัมน์ที่ไม่ใช่สูตร
@@ -3023,6 +2947,7 @@ function updateStockBatch(batchId, items) {
       const actual = amount(item.actual, 'ยอดนับจริงของ ' + current[1], true);
       const expected = (Number(current[2]) || 0) + (Number(current[3]) || 0);
       const used = expected - actual;
+      if (used < 0) throw new Error('ยอดใช้ไปติดลบของ ' + current[1] + ' กรุณาตรวจสอบยอดยกมา ยอดซื้อ และยอดคงเหลือ');
       const material = findInventory(current[1]);
       if (!material) throw new Error('ไม่พบวัตถุดิบในทะเบียน: ' + current[1]);
       const status = actual <= material.minimum ? 'ต่ำกว่าขั้นต่ำ' : 'ปกติ';
