@@ -1919,6 +1919,21 @@
     @media(max-width:520px){nav.app-bottom-nav{width:calc(100% - 24px)!important;padding:6px!important;gap:2px}nav.app-bottom-nav button{min-height:76px;padding:7px 1px!important;gap:4px}nav.app-bottom-nav .nav-icon,nav.app-bottom-nav .nav-icon svg{width:23px;height:23px}}
     @media(max-width:360px){nav.app-bottom-nav button{font-size:8.5px!important}}
 
+
+    /* iOS Home Screen Web App: paint the entire safe-area canvas from the root */
+    html, html[data-theme="dark"], html[data-theme="light"] {
+      min-height:100% !important;
+      background-color:var(--bg) !important;
+    }
+    html[data-theme="dark"] body,
+    html[data-theme="light"] body {
+      background-color:var(--bg) !important;
+    }
+    @supports (-webkit-touch-callout:none) {
+      html, body { min-height:100%; }
+      body { -webkit-tap-highlight-color:transparent; }
+    }
+
   </style>
 </head>
 
