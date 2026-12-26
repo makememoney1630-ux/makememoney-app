@@ -3,7 +3,7 @@
 <head>
   <base target="_top">
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1796,7 +1796,84 @@
       nav { width:calc(100% - 16px); }
     }
 
-  </style>
+      
+    /* ===== iPhone / iPad responsive layout ===== */
+    html { width:100%; min-width:0; overflow-x:hidden; -webkit-text-size-adjust:100%; }
+    body { width:100%; min-width:0; max-width:100%; overflow-x:hidden; }
+    main, header, .panel, .stat, .item, .inventory-form-card { min-width:0; }
+    img, input, select, textarea, button { max-width:100%; }
+    input, select, textarea { font-size:16px; }
+    .panel { overflow:hidden; }
+    nav { padding-bottom:calc(8px + env(safe-area-inset-bottom)); }
+    main { padding-bottom:calc(var(--nav-h, 82px) + 34px + env(safe-area-inset-bottom)); }
+    .cards { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .stat strong { overflow-wrap:anywhere; }
+    .inventory-form-modal { padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); }
+    .inventory-form-card { max-height:calc(100vh - 28px); max-height:calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+    
+    @media (max-width:520px) {
+      header { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:calc(22px + env(safe-area-inset-top)) 14px 46px; }
+      header .brand { min-width:0; flex:1 1 auto; }
+      header h1 { font-size:clamp(17px,5vw,21px); overflow-wrap:anywhere; }
+      header p { font-size:11px; }
+      .theme-toggle { flex:0 0 auto; }
+      main { width:100%; padding-left:10px; padding-right:10px; }
+      .panel { padding:17px 13px; border-radius:22px; }
+      .cards { gap:8px; }
+      .stat { padding:12px 10px; }
+      .stat strong { font-size:clamp(15px,4.1vw,19px); }
+      .stat.profit strong { font-size:clamp(25px,7vw,34px); }
+      .two { grid-template-columns:minmax(0,1fr); gap:0; }
+      nav { width:calc(100% - 14px); bottom:calc(6px + env(safe-area-inset-bottom)); padding:5px 5px calc(5px + env(safe-area-inset-bottom)); border-radius:24px; }
+      nav button { font-size:9px; padding:7px 1px; gap:3px; }
+      nav button::before { font-size:18px; }
+      .category-manager-heading { align-items:flex-start; }
+      .category-add-button { min-height:48px; }
+    }
+    @media (min-width:768px) {
+      header { display:flex; align-items:center; justify-content:space-between; gap:24px; padding:30px max(28px, calc((100vw - 1120px)/2)) 54px; }
+      header .brand { min-width:0; }
+      main { width:100%; max-width:1180px; padding-left:28px; padding-right:28px; }
+      nav { width:min(calc(100% - 56px),1124px); bottom:14px; border:1px solid var(--border); border-radius:28px; padding:8px; }
+      nav button { font-size:12px; padding:10px 5px; }
+      nav button::before { font-size:22px; }
+      .panel { padding:26px; border-radius:28px; }
+      .cards { grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+      .two { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .inventory-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+      .category-list { max-width:760px; }
+    }
+    @media (min-width:1100px) {
+      main { max-width:1280px; }
+      nav { width:min(calc(100% - 80px),1200px); }
+      .inventory-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+    }
+    @media (orientation:landscape) and (max-height:500px) {
+      header { padding-top:calc(12px + env(safe-area-inset-top)); padding-bottom:38px; }
+      .inventory-form-card { max-height:calc(100dvh - 20px); }
+      nav { bottom:calc(4px + env(safe-area-inset-bottom)); }
+    }
+
+    /* ===== Category list with swipe-to-delete ===== */
+    .category-manager-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; }
+    .category-manager-heading h2 { margin:0 0 4px; }
+    .category-manager-heading .hint { margin:0; }
+    .category-count { flex:0 0 auto; padding:6px 11px; border:1px solid var(--border); border-radius:999px; color:var(--muted); background:var(--stat); font-size:12px; }
+    .category-add-button { margin-bottom:12px; }
+    .category-add-button span { font-size:20px; vertical-align:-1px; margin-right:5px; }
+    .category-list { display:flex; flex-direction:column; gap:9px; margin-top:10px; }
+    .category-swipe-row { position:relative; overflow:hidden; border-radius:16px; min-height:68px; background:var(--red); }
+    .category-swipe-delete { position:absolute; inset:0 0 0 auto; width:94px; display:flex; align-items:center; justify-content:center; border:0; border-radius:0 16px 16px 0; background:var(--red); color:#fff; font-family:inherit; font-size:14px; font-weight:600; }
+    .category-swipe-content { position:relative; z-index:1; min-height:68px; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 15px; border:1px solid var(--border); border-radius:16px; background:var(--card); color:var(--text); box-shadow:inset 0 1px 0 var(--glass-highlight),0 8px 20px rgba(0,0,0,.08); transform:translateX(0); transition:transform .22s ease; touch-action:pan-y; user-select:none; -webkit-user-select:none; }
+    .category-swipe-content.swiped { transform:translateX(-94px); }
+    .category-swipe-text { min-width:0; overflow-wrap:anywhere; }
+    .category-swipe-text strong { display:block; font-size:14px; font-weight:650; }
+    .category-swipe-text small { display:block; margin-top:3px; color:var(--muted); font-size:12px; overflow-wrap:anywhere; }
+    .category-swipe-hint { margin:10px 2px 0; color:var(--muted); font-size:11px; text-align:center; }
+    .category-empty { padding:18px 12px; text-align:center; border:1px dashed var(--border); border-radius:14px; color:var(--muted); font-size:13px; }
+    .category-message { margin-top:10px; }
+
+</style>
 </head>
 
 <body>
@@ -2122,36 +2199,44 @@
       <div class="field"><label>กรองตามหมวดหมู่</label><select id="inventoryCategoryFilter" onchange="filterInventoryList()"><option value="">ทั้งหมด</option></select></div>
       <div id="inventoryList" class="inventory-grid"><p class="hint">กำลังโหลดข้อมูล...</p></div>
     </div>
-    <div class="inventory-list"><h2>จัดการหมวดหมู่วัตถุดิบ</h2>
-      <div class="field">
-        <label>เพิ่มหมวดหมู่วัตถุดิบ</label>
-        <input
-          type="text"
-          id="newCategoryName"
-          placeholder="เช่น เนื้อสัตว์, เส้นก๋วยเตี๋ยว"
-        >
+    <div class="inventory-list category-manager">
+      <div class="category-manager-heading">
+        <div>
+          <h2>หมวดหมู่วัตถุดิบ</h2>
+          <p class="hint">จัดการรายการหมวดหมู่ทั้งหมด</p>
+        </div>
+        <span class="category-count" id="categoryCount">0 หมวด</span>
       </div>
-
-      <div class="field">
-        <label>หมายเหตุ (ไม่บังคับ)</label>
-        <input
-          type="text"
-          id="newCategoryNote"
-          placeholder="รายละเอียดเพิ่มเติม"
-        >
-      </div>
-
-      <button
-        type="button"
-        class="save"
-        onclick="addInventoryCategory()">
-        เพิ่มหมวดหมู่
+      <button type="button" class="save category-add-button" onclick="openCategoryForm()">
+        <span aria-hidden="true">＋</span> เพิ่มหมวดหมู่
       </button>
-
       <div id="categoryMessage" class="message"></div>
-
+      <div id="categoryList" class="category-list">
+        <p class="hint">กำลังโหลดหมวดหมู่...</p>
+      </div>
+      <p class="category-swipe-hint">เลื่อนรายการไปทางซ้ายเพื่อแสดงปุ่มลบ</p>
     </div>
   </section>
+  <div id="categoryFormModal" class="inventory-form-modal" hidden>
+    <div class="inventory-form-backdrop" onclick="closeCategoryForm()"></div>
+    <div class="inventory-form-card" role="dialog" aria-modal="true" aria-labelledby="categoryFormTitle">
+      <div class="inventory-form-heading">
+        <h3 id="categoryFormTitle">เพิ่มหมวดหมู่วัตถุดิบ</h3>
+        <button type="button" class="inventory-form-close" aria-label="ปิด" onclick="closeCategoryForm()">×</button>
+      </div>
+      <div class="field">
+        <label for="newCategoryName">ชื่อหมวดหมู่</label>
+        <input type="text" id="newCategoryName" placeholder="เช่น เนื้อสัตว์, เส้นก๋วยเตี๋ยว" maxlength="80" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="newCategoryNote">หมายเหตุ (ไม่บังคับ)</label>
+        <input type="text" id="newCategoryNote" placeholder="รายละเอียดเพิ่มเติม" maxlength="200">
+      </div>
+      <button type="button" class="save" id="saveCategoryButton" onclick="addInventoryCategory()">บันทึกหมวดหมู่</button>
+      <button type="button" class="cancel" onclick="closeCategoryForm()">ยกเลิก</button>
+    </div>
+  </div>
+
   <div id="inventoryFormModal" class="inventory-form-modal" hidden>
     <div class="inventory-form-backdrop" onclick="closeInventoryForm()"></div>
     <div class="inventory-form-card" role="dialog" aria-modal="true" aria-labelledby="inventoryFormTitle">
@@ -3342,6 +3427,7 @@ function loadData(showMsg) {
       try {
         inventory = data.inventory || [];
         categories = data.categories || [];
+        renderInventoryCategories();
 
         if (document.getElementById('stockCheckDate') && document.getElementById('stockCheckDate').value) {
           loadStockCheckData();
@@ -4891,45 +4977,156 @@ function calculatePurchaseTotal() {
 
 
 
+function openCategoryForm() {
+  const modal = document.getElementById('categoryFormModal');
+  if (!modal) return;
+  modal.hidden = false;
+  document.body.style.overflow = 'hidden';
+  setTimeout(() => document.getElementById('newCategoryName').focus(), 80);
+}
+
+function closeCategoryForm() {
+  const modal = document.getElementById('categoryFormModal');
+  if (modal) modal.hidden = true;
+  document.body.style.overflow = '';
+}
+
+function renderInventoryCategories() {
+  const list = document.getElementById('categoryList');
+  const count = document.getElementById('categoryCount');
+  if (!list) return;
+
+  const activeCategories = (categories || []).filter(category =>
+    String(category.status || '').toLowerCase() === 'active'
+  );
+  if (count) count.textContent = activeCategories.length + ' หมวด';
+  list.innerHTML = '';
+
+  if (!activeCategories.length) {
+    const empty = document.createElement('div');
+    empty.className = 'category-empty';
+    empty.textContent = 'ยังไม่มีหมวดหมู่ กด “เพิ่มหมวดหมู่” เพื่อเริ่มต้น';
+    list.appendChild(empty);
+    return;
+  }
+
+  activeCategories.forEach(category => {
+    const row = document.createElement('div');
+    row.className = 'category-swipe-row';
+    row.dataset.code = category.code;
+
+    const deleteButton = document.createElement('button');
+    deleteButton.type = 'button';
+    deleteButton.className = 'category-swipe-delete';
+    deleteButton.textContent = 'ลบ';
+    deleteButton.setAttribute('aria-label', 'ลบหมวดหมู่ ' + category.name);
+    deleteButton.addEventListener('click', () => deleteInventoryCategory(category.code, category.name));
+
+    const content = document.createElement('div');
+    content.className = 'category-swipe-content';
+
+    const details = document.createElement('div');
+    details.className = 'category-swipe-text';
+
+    const name = document.createElement('strong');
+    name.textContent = category.name;
+
+    const note = document.createElement('small');
+    note.textContent = category.note || ('รหัสหมวดหมู่ ' + category.code);
+
+    details.appendChild(name);
+    details.appendChild(note);
+    content.appendChild(details);
+
+    let startX = 0;
+    let startY = 0;
+    let moved = false;
+    content.addEventListener('pointerdown', event => {
+      startX = event.clientX;
+      startY = event.clientY;
+      moved = false;
+    });
+    content.addEventListener('pointermove', event => {
+      const dx = event.clientX - startX;
+      const dy = event.clientY - startY;
+      if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy)) moved = true;
+    });
+    content.addEventListener('pointerup', event => {
+      const dx = event.clientX - startX;
+      const dy = event.clientY - startY;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+        content.classList.toggle('swiped', dx < 0);
+      } else if (!moved && dx > 15) {
+        content.classList.remove('swiped');
+      }
+    });
+    content.addEventListener('pointercancel', () => { moved = false; });
+
+    row.appendChild(deleteButton);
+    row.appendChild(content);
+    list.appendChild(row);
+  });
+}
+
 function addInventoryCategory() {
   const nameInput = document.getElementById('newCategoryName');
   const noteInput = document.getElementById('newCategoryNote');
   const message = document.getElementById('categoryMessage');
-
+  const saveButton = document.getElementById('saveCategoryButton');
   const name = nameInput.value.trim();
   const note = noteInput.value.trim();
 
   if (!name) {
-    message.className = 'message error';
+    message.className = 'message error category-message';
     message.textContent = 'กรุณากรอกชื่อหมวดหมู่';
     nameInput.focus();
     return;
   }
 
-  message.className = 'message';
-  message.textContent = 'กำลังบันทึก...';
+  saveButton.disabled = true;
+  saveButton.textContent = 'กำลังบันทึก...';
 
   google.script.run
     .withSuccessHandler(result => {
-      message.className = 'message ok';
-      message.textContent = result;
-
+      message.className = 'message ok category-message';
+      message.textContent = result || 'เพิ่มหมวดหมู่สำเร็จ';
       nameInput.value = '';
       noteInput.value = '';
-
-      // โหลดข้อมูลใหม่ เพื่ออัปเดต Dropdown และรายการวัตถุดิบ
+      closeCategoryForm();
+      saveButton.disabled = false;
+      saveButton.textContent = 'บันทึกหมวดหมู่';
       loadData(false);
     })
     .withFailureHandler(error => {
-      message.className = 'message error';
+      saveButton.disabled = false;
+      saveButton.textContent = 'บันทึกหมวดหมู่';
+      message.className = 'message error category-message';
       message.textContent = error.message || String(error);
     })
-    .saveCategory({
-      name: name,
-      note: note
-    });
+    .saveCategory({ name: name, note: note });
 }
 
+async function deleteInventoryCategory(code, name) {
+  const confirmed = await showAppConfirm(
+    'ต้องการปิดใช้งานหมวดหมู่ “' + name + '” ใช่หรือไม่? ระบบจะเก็บรหัสหมวดหมู่ไว้เพื่อรักษาข้อมูลเดิม',
+    'delete'
+  );
+  if (!confirmed) return;
+
+  google.script.run
+    .withSuccessHandler(result => {
+      const message = document.getElementById('categoryMessage');
+      message.className = 'message ok category-message';
+      message.textContent = result || 'ปิดใช้งานหมวดหมู่แล้ว';
+      loadData(false);
+    })
+    .withFailureHandler(error => {
+      const message = document.getElementById('categoryMessage');
+      message.className = 'message error category-message';
+      message.textContent = error.message || String(error);
+    })
+    .deleteCategory(code);
+}
 
 // เริ่มต้นระบบ
 
