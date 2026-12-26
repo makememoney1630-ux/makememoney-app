@@ -13,8 +13,8 @@
   href="https://raw.githubusercontent.com/makememoney1630-ux/makememoney-app/main/MakeMeMoney.png">
   <meta name="apple-mobile-web-app-title" content="MakeMeMoney">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="theme-color" content="#0c0f17" id="appThemeColor">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" id="appAppleStatusBarStyle">
+  <meta name="theme-color" content="#080a10" id="appThemeColor">
 
 <script>
   // โหลดธีมที่ผู้ใช้เลือกไว้ก่อนแสดงผล เพื่อลดการกระพริบของสีหน้าจอ
@@ -25,15 +25,20 @@
     } catch (error) {
       document.documentElement.dataset.theme = 'dark';
     }
+    var initialTheme = document.documentElement.dataset.theme;
+    var statusBarMeta = document.getElementById('appAppleStatusBarStyle');
+    if (statusBarMeta) {
+      statusBarMeta.setAttribute('content', initialTheme === 'dark' ? 'black' : 'default');
+    }
   })();
 </script>
 
   <style>
 
     /* ให้พื้นที่ Safe Area ด้านบนของ iPhone ใช้สีเดียวกับพื้นหลังแอป */
-    html { background:#0c0f17; }
-    html[data-theme="dark"] { background:#0c0f17; }
-    html[data-theme="light"] { background:#f6f3ee; }
+    html { background:#080a10; }
+    html[data-theme="dark"] { background:#080a10; }
+    html[data-theme="light"] { background:#e9edf3; }
 
     :root {
       --ink: #2a1f1a;
@@ -1928,6 +1933,18 @@
     html[data-theme="dark"] body,
     html[data-theme="light"] body {
       background-color:var(--bg) !important;
+    }
+    /* ปิดช่อง Safe Area ด้านบนด้วยสีธีม ป้องกันแถบขาวบน iPhone */
+    html::before {
+      content:"";
+      position:fixed;
+      top:0;
+      left:0;
+      right:0;
+      height:env(safe-area-inset-top, 0px);
+      background:var(--bg);
+      z-index:99999;
+      pointer-events:none;
     }
     @supports (-webkit-touch-callout:none) {
       html, body { min-height:100%; }
@@ -5504,7 +5521,9 @@ function applyAppTheme(theme, saveChoice) {
 
   // ปรับสีแถบสถานะ/แถบด้านบนของ iOS ให้ตรงกับธีมที่เลือก
   const themeColor = document.getElementById('appThemeColor');
-  if (themeColor) themeColor.setAttribute('content', selected === 'dark' ? '#0c0f17' : '#f6f3ee');
+  if (themeColor) themeColor.setAttribute('content', selected === 'dark' ? '#080a10' : '#e9edf3');
+  const statusBarStyle = document.getElementById('appAppleStatusBarStyle');
+  if (statusBarStyle) statusBarStyle.setAttribute('content', selected === 'dark' ? 'black' : 'default');
 
   const toggle = document.getElementById('themeToggle');
   if (toggle) {
