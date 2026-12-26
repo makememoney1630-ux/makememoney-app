@@ -1218,8 +1218,7 @@ function getDashboardData(selectedYear, selectedMonth) {
   }
 
   function isToday(date) {
-    return isCurrentMonth &&
-      date instanceof Date &&
+    return date instanceof Date &&
       date.getFullYear() === currentYear &&
       date.getMonth() === today.getMonth() &&
       date.getDate() === today.getDate();
@@ -1282,7 +1281,9 @@ function getDashboardData(selectedYear, selectedMonth) {
     const dayDate = new Date(year, month, index + 1);
     const dayKey = Utilities.formatDate(dayDate, Session.getScriptTimeZone(), 'yyyy-MM-dd');
     const daySales = sales.filter(r => r[0] instanceof Date && Utilities.formatDate(r[0], Session.getScriptTimeZone(), 'yyyy-MM-dd') === dayKey).reduce((sum, r) => sum + (Number(r[2]) || 0), 0);
-    const dayExpense = expenses.filter(r => r[0] instanceof Date && Utilities.formatDate(r[0], Session.getScriptTimeZone(), 'yyyy-MM-dd') === dayKey).reduce((sum, r) => sum + (Number(r[3]) || 0), 0);
+    const dayExpenseOther = expenses.filter(r => r[0] instanceof Date && Utilities.formatDate(r[0], Session.getScriptTimeZone(), 'yyyy-MM-dd') === dayKey).reduce((sum, r) => sum + (Number(r[3]) || 0), 0);
+    const dayPurchases = purchases.filter(r => r[0] instanceof Date && Utilities.formatDate(r[0], Session.getScriptTimeZone(), 'yyyy-MM-dd') === dayKey).reduce((sum, r) => sum + (Number(r[5]) || 0), 0);
+    const dayExpense = dayExpenseOther + dayPurchases;
     return { day: index + 1, sales: daySales, expense: dayExpense };
   });
 
@@ -1306,7 +1307,7 @@ function getDashboardData(selectedYear, selectedMonth) {
   stockAll.forEach(row => { if (row[0] instanceof Date && (!lastStockDate || row[0] > lastStockDate)) lastStockDate = row[0]; });
   lastStockDate = lastStockDate ? Utilities.formatDate(lastStockDate, Session.getScriptTimeZone(), 'dd/MM/yyyy') : '';
 
-  if (isCurrentMonth) {
+  {
     const inventory = getInitData().inventory;
     itemCount = inventory.length;
 
