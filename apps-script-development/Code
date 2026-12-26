@@ -1373,7 +1373,20 @@ function getDashboardData(selectedYear, selectedMonth) {
 }
 
 
-function getTodaySalesHistory() {
+
+/* ค่าว่าง=วันนี้, yyyy-MM-dd=รายวัน, yyyy-MM=รายเดือน */
+function historyDateMatches_(dateValue,selectedPeriod,timezone){
+ const date=dateValue instanceof Date?dateValue:parseDate(dateValue);
+ if(!date||isNaN(date.getTime()))return false;
+ const key=Utilities.formatDate(date,timezone,'yyyy-MM-dd');
+ const period=String(selectedPeriod||'').trim();
+ if(!period)return key===Utilities.formatDate(new Date(),timezone,'yyyy-MM-dd');
+ if(/^\d{4}-\d{2}$/.test(period))return key.slice(0,7)===period;
+ if(/^\d{4}-\d{2}-\d{2}$/.test(period))return key===period;
+ throw new Error('รูปแบบช่วงเวลาประวัติไม่ถูกต้อง');
+}
+
+function getTodaySalesHistory(selectedPeriod) {
   const sh = db().getSheetByName(CONFIG.SHEETS.sales);
 
   if (!sh) {
@@ -1410,7 +1423,7 @@ function getTodaySalesHistory() {
       'yyyy-MM-dd'
     );
 
-    if (dateKey !== today) return;
+    if (!historyDateMatches_(parsedDate, selectedPeriod, timezone)) return;
 
     result.push({
       row: CONFIG.DATA_START_ROW + index,
@@ -1545,7 +1558,7 @@ function deleteTodaySales(rowNumber) {
 }
 
 
-function getTodayPurchaseHistory() {
+function getTodayPurchaseHistory(selectedPeriod) {
   const sh = checkHeaders('purchases', [
     'วันที่',
     'วัตถุดิบ',
@@ -1591,7 +1604,7 @@ function getTodayPurchaseHistory() {
       'yyyy-MM-dd'
     );
 
-    if (dateKey !== today) return;
+    if (!historyDateMatches_(parsedDate, selectedPeriod, timezone)) return;
 
     const recordedAt = row[8];
     let batchId = '';
@@ -1928,7 +1941,7 @@ function deleteTodayPurchaseBatch(data) {
 }
 
 
-function getTodayExpenseHistory() {
+function getTodayExpenseHistory(selectedPeriod) {
   const sh = checkHeaders('expenses', [
     'วันที่',
     'หมวดหมู่',
@@ -1971,7 +1984,7 @@ function getTodayExpenseHistory() {
       'yyyy-MM-dd'
     );
 
-    if (dateKey !== today) return;
+    if (!historyDateMatches_(parsedDate, selectedPeriod, timezone)) return;
 
     result.push({
       row: CONFIG.DATA_START_ROW + index,
@@ -2150,7 +2163,7 @@ function deleteTodayExpense(rowNumber) {
 
 
 
-function getTodayStockHistory() {
+function getTodayStockHistory(selectedPeriod) {
   const sh = checkHeaders('stock', [
     'วันที่ตรวจนับ', 'วัตถุดิบ', 'ยอดยกมา', 'ซื้อเข้าระหว่างรอบ',
     'คงเหลือจริง', 'ใช้ไป/ส่วนต่าง', 'หน่วย',
@@ -2172,7 +2185,7 @@ function getTodayStockHistory() {
     const date = row[0] instanceof Date ? row[0] : parseDate(row[0]);
     if (!date || isNaN(date.getTime())) return;
     const dateKey = Utilities.formatDate(date, timezone, 'yyyy-MM-dd');
-    if (dateKey !== today) return;
+    if (!historyDateMatches_(date, selectedPeriod, timezone)) return;
 
     const recordedAt = row[10];
     let batchId = '';
