@@ -1873,7 +1873,16 @@
     .category-empty { padding:18px 12px; text-align:center; border:1px dashed var(--border); border-radius:14px; color:var(--muted); font-size:13px; }
     .category-message { margin-top:10px; }
 
-</style>
+
+    .history-filter{display:grid;grid-template-columns:minmax(110px,1fr) minmax(0,1.5fr) auto;align-items:center;gap:8px;margin:-5px 0 14px}
+    .history-filter select,.history-filter input{min-width:0;min-height:42px;margin:0;border-radius:11px;font-size:14px;padding:8px 10px}
+    .history-filter input[hidden],.history-filter button[hidden]{display:none!important}
+    .history-today-btn{min-height:40px;padding:7px 10px;border:1px solid var(--border);border-radius:10px;background:var(--stat);color:var(--accent);font-size:12px;font-weight:700;white-space:nowrap}
+    .history-readonly .history-actions,.history-readonly .purchase-batch-actions,.history-readonly .stock-batch-actions,.history-readonly .purchase-swipe-delete,.history-readonly .stock-swipe-delete{display:none!important}
+    .history-readonly .purchase-swipe-content,.history-readonly .stock-swipe-content{transform:none!important;left:0!important}
+    @media(max-width:390px){.history-filter{grid-template-columns:minmax(95px,.85fr) minmax(0,1.15fr)}.history-filter .history-today-btn{grid-column:1/-1}}
+
+  </style>
 </head>
 
 <body>
@@ -2025,6 +2034,14 @@
   <!-- ประวัติรายการรับเงินวันนี้ -->
   <div class="inventory-list">
     <h2>รายการรับเงินวันนี้</h2>
+      <div class="history-filter" data-history-filter="sales">
+        <select id="salesHistoryMode" aria-label="ช่วงเวลาประวัติ" onchange="changeHistoryMode('sales')">
+          <option value="today">วันนี้</option><option value="date">เลือกวันที่</option><option value="month">เลือกเดือน</option>
+        </select>
+        <input id="salesHistoryDate" type="date" aria-label="เลือกวันที่ดูประวัติ" hidden onchange="loadHistoryByFilter('sales')">
+        <input id="salesHistoryMonth" type="month" aria-label="เลือกเดือนดูประวัติ" hidden onchange="loadHistoryByFilter('sales')">
+        <button type="button" id="salesHistoryToday" class="history-today-btn" hidden onclick="resetHistoryFilter('sales')">กลับวันนี้</button>
+      </div>
     <div id="salesHistory">
       <p class="hint">กำลังโหลดรายการ...</p>
     </div>
@@ -2071,6 +2088,14 @@
     <!-- ประวัติการซื้อวัตถุดิบวันนี้ -->
     <div class="inventory-list">
       <h2>รายการซื้อวัตถุดิบวันนี้</h2>
+      <div class="history-filter" data-history-filter="purchase">
+        <select id="purchaseHistoryMode" aria-label="ช่วงเวลาประวัติ" onchange="changeHistoryMode('purchase')">
+          <option value="today">วันนี้</option><option value="date">เลือกวันที่</option><option value="month">เลือกเดือน</option>
+        </select>
+        <input id="purchaseHistoryDate" type="date" aria-label="เลือกวันที่ดูประวัติ" hidden onchange="loadHistoryByFilter('purchase')">
+        <input id="purchaseHistoryMonth" type="month" aria-label="เลือกเดือนดูประวัติ" hidden onchange="loadHistoryByFilter('purchase')">
+        <button type="button" id="purchaseHistoryToday" class="history-today-btn" hidden onclick="resetHistoryFilter('purchase')">กลับวันนี้</button>
+      </div>
       <div id="purchaseHistory">
         <p class="hint">กำลังโหลดรายการ...</p>
       </div>
@@ -2135,6 +2160,14 @@
       <!-- ประวัติรายจ่ายวันนี้ -->
       <div class="inventory-list">
         <h2>รายการรายจ่ายวันนี้</h2>
+      <div class="history-filter" data-history-filter="expense">
+        <select id="expenseHistoryMode" aria-label="ช่วงเวลาประวัติ" onchange="changeHistoryMode('expense')">
+          <option value="today">วันนี้</option><option value="date">เลือกวันที่</option><option value="month">เลือกเดือน</option>
+        </select>
+        <input id="expenseHistoryDate" type="date" aria-label="เลือกวันที่ดูประวัติ" hidden onchange="loadHistoryByFilter('expense')">
+        <input id="expenseHistoryMonth" type="month" aria-label="เลือกเดือนดูประวัติ" hidden onchange="loadHistoryByFilter('expense')">
+        <button type="button" id="expenseHistoryToday" class="history-today-btn" hidden onclick="resetHistoryFilter('expense')">กลับวันนี้</button>
+      </div>
         <div id="expenseHistory">
           <p class="hint">กำลังโหลดรายการ...</p>
         </div>
@@ -2182,6 +2215,14 @@
 
     <div class="inventory-list">
       <h2>ประวัติการตรวจสต๊อก</h2>
+      <div class="history-filter" data-history-filter="stock">
+        <select id="stockHistoryMode" aria-label="ช่วงเวลาประวัติ" onchange="changeHistoryMode('stock')">
+          <option value="today">วันนี้</option><option value="date">เลือกวันที่</option><option value="month">เลือกเดือน</option>
+        </select>
+        <input id="stockHistoryDate" type="date" aria-label="เลือกวันที่ดูประวัติ" hidden onchange="loadHistoryByFilter('stock')">
+        <input id="stockHistoryMonth" type="month" aria-label="เลือกเดือนดูประวัติ" hidden onchange="loadHistoryByFilter('stock')">
+        <button type="button" id="stockHistoryToday" class="history-today-btn" hidden onclick="resetHistoryFilter('stock')">กลับวันนี้</button>
+      </div>
       <div id="stockHistory">
         <p class="hint">กำลังโหลดรายการ...</p>
       </div>
@@ -3633,6 +3674,41 @@ function closeAppModal() {
 
 
 
+
+/* ตัวกรองประวัติเริ่มต้นเป็นวันนี้ทุกครั้งที่เปิดแอป ไม่บันทึกลง storage */
+const historyFilterPeriods={sales:'',purchase:'',expense:'',stock:''};
+function getLocalHistoryDate(){const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');}
+function isHistoryToday(dateKey){return String(dateKey||'')===getLocalHistoryDate();}
+function changeHistoryMode(type){
+ const mode=document.getElementById(type+'HistoryMode').value;
+ const dateInput=document.getElementById(type+'HistoryDate');
+ const monthInput=document.getElementById(type+'HistoryMonth');
+ document.getElementById(type+'HistoryToday').hidden=mode==='today';
+ dateInput.hidden=mode!=='date';monthInput.hidden=mode!=='month';
+ if(mode==='date')dateInput.value=getLocalHistoryDate();
+ if(mode==='month')monthInput.value=getLocalHistoryDate().slice(0,7);
+ loadHistoryByFilter(type);
+}
+function loadHistoryByFilter(type){
+ const mode=document.getElementById(type+'HistoryMode').value;
+ let period='';
+ if(mode==='date')period=document.getElementById(type+'HistoryDate').value;
+ if(mode==='month')period=document.getElementById(type+'HistoryMonth').value;
+ if(mode!=='today'&&!period)return;
+ historyFilterPeriods[type]=period;
+ const loaders={sales:loadSalesHistory,purchase:loadPurchaseHistory,expense:loadExpenseHistory,stock:loadStockHistory};
+ if(loaders[type])loaders[type]();
+}
+function resetHistoryFilter(type){
+ document.getElementById(type+'HistoryMode').value='today';
+ document.getElementById(type+'HistoryDate').hidden=true;
+ document.getElementById(type+'HistoryMonth').hidden=true;
+ document.getElementById(type+'HistoryToday').hidden=true;
+ historyFilterPeriods[type]='';
+ const loaders={sales:loadSalesHistory,purchase:loadPurchaseHistory,expense:loadExpenseHistory,stock:loadStockHistory};
+ if(loaders[type])loaders[type]();
+}
+
 function loadPurchaseHistory() {
   const container = document.getElementById('purchaseHistory');
   if (!container) return;
@@ -3644,7 +3720,7 @@ function loadPurchaseHistory() {
       container.innerHTML = '';
 
       if (!records || records.length === 0) {
-        container.textContent = 'วันนี้ยังไม่มีรายการซื้อวัตถุดิบ';
+        container.textContent = 'ไม่พบรายการซื้อวัตถุดิบในช่วงเวลาที่เลือก';
         return;
       }
 
@@ -3667,7 +3743,7 @@ function loadPurchaseHistory() {
 
       batches.forEach(batch => {
         const card = document.createElement('div');
-        card.className = 'item purchase-batch-card';
+        card.className = 'item purchase-batch-card' + (isHistoryToday(batch.date) ? '' : ' history-readonly');
 
         const header = document.createElement('div');
         header.className = 'purchase-batch-header';
@@ -4078,7 +4154,7 @@ function loadPurchaseHistory() {
         'โหลดประวัติการซื้อไม่สำเร็จ: ' +
         (error.message || String(error));
     })
-    .getTodayPurchaseHistory();
+    .getTodayPurchaseHistory(historyFilterPeriods.purchase);
 }
 
 
@@ -4094,13 +4170,13 @@ function loadSalesHistory() {
       container.innerHTML = '';
 
       if (!records || records.length === 0) {
-        container.textContent = 'วันนี้ยังไม่มีรายการรับเงิน';
+        container.textContent = 'ไม่พบรายการรับเงินในช่วงเวลาที่เลือก';
         return;
       }
 
       records.forEach(record => {
         const div = document.createElement('div');
-        div.className = 'item';
+        div.className = 'item' + (isHistoryToday(record.date) ? '' : ' history-readonly');
 
         const layout = document.createElement('div');
         layout.className = 'purchase-history-layout';
@@ -4326,7 +4402,7 @@ function loadSalesHistory() {
       container.textContent =
         'โหลดประวัติไม่สำเร็จ: ' + (error.message || String(error));
     })
-    .getTodaySalesHistory();
+    .getTodaySalesHistory(historyFilterPeriods.sales);
 }
 
 
@@ -4343,13 +4419,13 @@ function loadExpenseHistory() {
       container.innerHTML = '';
 
       if (!records || records.length === 0) {
-        container.textContent = 'วันนี้ยังไม่มีรายการรายจ่าย';
+        container.textContent = 'ไม่พบรายการรายจ่ายในช่วงเวลาที่เลือก';
         return;
       }
 
       records.forEach(record => {
         const div = document.createElement('div');
-        div.className = 'item';
+        div.className = 'item' + (isHistoryToday(record.date) ? '' : ' history-readonly');
 
         const layout = document.createElement('div');
         layout.className = 'purchase-history-layout';
@@ -4580,7 +4656,7 @@ function loadExpenseHistory() {
       container.textContent =
         'โหลดประวัติไม่สำเร็จ: ' + (error.message || String(error));
     })
-    .getTodayExpenseHistory();
+    .getTodayExpenseHistory(historyFilterPeriods.expense);
 }
 
 
@@ -4596,7 +4672,7 @@ function loadStockHistory() {
     .withSuccessHandler(records => {
       container.innerHTML = '';
       if (!records || !records.length) {
-        container.textContent = 'วันนี้ยังไม่มีรายการตรวจนับสต็อก';
+        container.textContent = 'ไม่พบรายการตรวจนับสต็อกในช่วงเวลาที่เลือก';
         return;
       }
 
@@ -4611,7 +4687,7 @@ function loadStockHistory() {
 
       batches.forEach(batch => {
         const card = document.createElement('div');
-        card.className = 'item stock-batch-card';
+        card.className = 'item stock-batch-card' + (isHistoryToday(batch.date) ? '' : ' history-readonly');
 
         const header = document.createElement('div');
         header.className = 'stock-batch-header';
@@ -4830,7 +4906,7 @@ function loadStockHistory() {
     .withFailureHandler(error => {
       container.textContent = 'โหลดประวัติไม่สำเร็จ: ' + (error.message || String(error));
     })
-    .getTodayStockHistory();
+    .getTodayStockHistory(historyFilterPeriods.stock);
 }
 
 
