@@ -1939,23 +1939,24 @@
     /* ===== Inventory view switch: cards / compact list ===== */
     .inventory-search-toolbar { display:flex; align-items:center; gap:9px; }
     .inventory-search-toolbar > input { flex:1 1 auto; min-width:0; }
-    .view-switch { flex:0 0 auto; display:inline-flex; align-items:center; gap:3px; padding:4px; border:1px solid var(--border); border-radius:13px; background:var(--field); box-shadow:inset 0 1px 0 var(--glass-highlight); }
-    .view-switch-button { display:flex; align-items:center; justify-content:center; width:39px; height:39px; padding:0; border:1px solid transparent; border-radius:10px; background:transparent; color:var(--muted); font-size:22px; line-height:1; transition:all .18s ease; }
-    .view-switch-button[aria-pressed="true"] { color:var(--text); background:rgba(255,255,255,.14); border-color:var(--border); box-shadow:inset 0 1px 0 var(--glass-highlight),0 3px 9px rgba(0,0,0,.12); }
-    :root[data-theme="light"] .view-switch-button[aria-pressed="true"] { background:rgba(55,70,95,.11); }
-    #stockCheckGrid.is-list-view { grid-template-columns:minmax(0,1fr) !important; gap:8px; }
-    #stockCheckGrid.is-list-view .stock-check-card { display:grid; grid-template-columns:minmax(0,1fr) minmax(125px,.82fr); align-items:center; column-gap:14px; row-gap:5px; padding:12px 14px; border-radius:16px !important; }
-    #stockCheckGrid.is-list-view .stock-check-name { grid-column:1/-1; min-height:0; margin:0; font-size:14px; }
-    #stockCheckGrid.is-list-view .stock-check-system { grid-column:1; margin:0; }
-    #stockCheckGrid.is-list-view .stock-check-first-note { grid-column:1; }
-    #stockCheckGrid.is-list-view .stock-check-card label { grid-column:2; }
-    #stockCheckGrid.is-list-view .stock-check-diff,#stockCheckGrid.is-list-view .stock-check-blocked { grid-column:1/-1; }
-    #inventoryList.is-list-view { display:flex; flex-direction:column; gap:8px; }
-    #inventoryList.is-list-view .inventory-card { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:3px 12px; padding:12px 14px; border-radius:15px; background:linear-gradient(145deg,var(--card),var(--field)); box-shadow:inset 0 1px 0 var(--glass-highlight),0 7px 18px rgba(0,0,0,.08); }
-    #inventoryList.is-list-view .inventory-card strong { grid-column:1; margin:0 0 3px; font-size:14px; }
-    #inventoryList.is-list-view .inventory-card span { grid-column:1; margin:1px 0; font-size:11px; }
-    #inventoryList.is-list-view .inventory-card .edit-button { grid-column:2; grid-row:1 / span 7; width:auto; min-width:64px; margin:0; padding:8px 13px; }
-    @media(max-width:390px) { .view-switch-button { width:35px; height:38px; } #stockCheckGrid.is-list-view .stock-check-card { grid-template-columns:minmax(0,1fr) minmax(112px,.85fr); column-gap:9px; padding:11px; } #inventoryList.is-list-view .inventory-card { gap:3px 8px; padding:11px; } }
+    .view-switch-button { flex:0 0 auto; display:flex; align-items:center; justify-content:center; width:42px; height:42px; padding:0; border:1px solid var(--border); border-radius:13px; background:var(--field); color:var(--text); box-shadow:inset 0 1px 0 var(--glass-highlight),0 3px 9px rgba(0,0,0,.10); font-size:23px; line-height:1; transition:transform .16s ease,background .16s ease; }
+    .view-switch-button:active { transform:scale(.94); }
+    .view-switch-button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+    #stockCheckGrid.is-list-view { grid-template-columns:minmax(0,1fr) !important; gap:5px; }
+    #stockCheckGrid.is-list-view .stock-check-card { display:grid; grid-template-columns:minmax(0,1fr) minmax(118px,.82fr); align-items:center; column-gap:10px; row-gap:2px; padding:7px 10px; border-radius:12px !important; }
+    #stockCheckGrid.is-list-view .stock-check-name { grid-column:1/-1; min-height:0; margin:0 0 1px; font-size:12.5px; line-height:1.3; }
+    #stockCheckGrid.is-list-view .stock-check-system { grid-column:1; margin:0; font-size:10px; line-height:1.3; }
+    #stockCheckGrid.is-list-view .stock-check-first-note { grid-column:1; font-size:9px; line-height:1.25; }
+    #stockCheckGrid.is-list-view .stock-check-card label { grid-column:2; margin:0; font-size:10px; line-height:1.2; }
+    #stockCheckGrid.is-list-view .stock-check-card input { min-height:34px; height:34px; margin:3px 0 2px; padding:5px 8px; border-radius:9px !important; font-size:14px; }
+    #stockCheckGrid.is-list-view .stock-check-diff { grid-column:1/-1; margin-top:2px; padding-top:3px; font-size:10px; line-height:1.2; }
+    #stockCheckGrid.is-list-view .stock-check-blocked { grid-column:1/-1; margin-top:2px; font-size:9px; line-height:1.2; }
+    #inventoryList.is-list-view { display:flex; flex-direction:column; gap:4px; }
+    #inventoryList.is-list-view .inventory-card { display:flex; flex-wrap:wrap; align-items:center; gap:2px 8px; padding:7px 10px; border-radius:11px; background:linear-gradient(145deg,var(--card),var(--field)); box-shadow:inset 0 1px 0 var(--glass-highlight),0 3px 9px rgba(0,0,0,.06); }
+    #inventoryList.is-list-view .inventory-card strong { flex:1 1 calc(100% - 76px); min-width:0; margin:0; font-size:12.5px; line-height:1.3; }
+    #inventoryList.is-list-view .inventory-card span { display:inline-flex; flex:0 1 auto; margin:0; font-size:9.5px; line-height:1.25; white-space:normal; }
+    #inventoryList.is-list-view .inventory-card .edit-button { flex:0 0 auto; width:auto; min-width:58px; margin:0; padding:5px 9px; font-size:11px; }
+    @media(max-width:390px) { .view-switch-button { width:39px; height:39px; } #stockCheckGrid.is-list-view .stock-check-card { grid-template-columns:minmax(0,1fr) minmax(108px,.85fr); column-gap:7px; padding:6px 8px; } #inventoryList.is-list-view .inventory-card { gap:2px 6px; padding:6px 8px; } }
 
     /* ===== Stock Check page: premium Liquid Glass cards ===== */
     #stock .stock-check-grid {
@@ -2409,10 +2410,7 @@
       <label for="stockSearch">ค้นหาวัตถุดิบ</label>
       <div class="inventory-search-toolbar">
         <input type="search" id="stockSearch" placeholder="พิมพ์ชื่อวัตถุดิบ..." oninput="filterStockCheckItems()">
-        <div class="view-switch" role="group" aria-label="รูปแบบการแสดงผลหน้าตรวจสต๊อก">
-          <button type="button" class="view-switch-button" data-view="grid" aria-label="แสดงแบบการ์ด" aria-pressed="true" onclick="setInventoryView('stock','grid')">▦</button>
-          <button type="button" class="view-switch-button" data-view="list" aria-label="แสดงแบบรายการ" aria-pressed="false" onclick="setInventoryView('stock','list')">☷</button>
-        </div>
+        <button type="button" class="view-switch-button" data-view-toggle="stock" aria-label="เปลี่ยนเป็นแบบรายการ" title="เปลี่ยนเป็นแบบรายการ" onclick="toggleInventoryView('stock')">☷</button>
       </div>
     </div>
 
@@ -2462,10 +2460,7 @@
         <label>ค้นหาวัตถุดิบ</label>
         <div class="inventory-search-toolbar">
           <input type="search" id="inventorySearch" placeholder="พิมพ์ชื่อหรือรหัสวัตถุดิบ..." oninput="filterInventoryList()">
-          <div class="view-switch" role="group" aria-label="รูปแบบการแสดงผลทะเบียนวัตถุดิบ">
-            <button type="button" class="view-switch-button" data-view="grid" aria-label="แสดงแบบการ์ด" aria-pressed="true" onclick="setInventoryView('inventory','grid')">▦</button>
-            <button type="button" class="view-switch-button" data-view="list" aria-label="แสดงแบบรายการ" aria-pressed="false" onclick="setInventoryView('inventory','list')">☷</button>
-          </div>
+          <button type="button" class="view-switch-button" data-view-toggle="inventory" aria-label="เปลี่ยนเป็นแบบรายการ" title="เปลี่ยนเป็นแบบรายการ" onclick="toggleInventoryView('inventory')">☷</button>
         </div>
       </div>
       <div class="field"><label>กรองตามหมวดหมู่</label><select id="inventoryCategoryFilter" onchange="filterInventoryList()"><option value="">ทั้งหมด</option></select></div>
@@ -3249,12 +3244,22 @@ function setInventoryView(page, view) {
   try { localStorage.setItem(inventoryViewStorageKeys[page], selected); } catch (error) {}
   const container = document.getElementById(page === 'stock' ? 'stockCheckGrid' : 'inventoryList');
   if (container) container.classList.toggle('is-list-view', selected === 'list');
-  const panel = document.getElementById(page);
-  if (panel) panel.querySelectorAll('.view-switch-button').forEach(button => {
-    button.setAttribute('aria-pressed', String(button.dataset.view === selected));
-  });
+  const button = document.querySelector('[data-view-toggle="' + page + '"]');
+  if (button) {
+    const nextView = selected === 'list' ? 'grid' : 'list';
+    const icon = nextView === 'list' ? '☷' : '▦';
+    const label = nextView === 'list' ? 'เปลี่ยนเป็นแบบรายการ' : 'เปลี่ยนเป็นแบบการ์ด';
+    button.textContent = icon;
+    button.setAttribute('aria-label', label);
+    button.title = label;
+  }
   if (page === 'stock') renderStockCheckItems();
   else filterInventoryList();
+}
+
+function toggleInventoryView(page) {
+  if (!inventoryViewStorageKeys[page]) return;
+  setInventoryView(page, getInventoryView(page) === 'list' ? 'grid' : 'list');
 }
 let stockCheckLoadedDate = '';
 let stockCheckSavedForDate = '';
@@ -3339,8 +3344,14 @@ function renderStockCheckItems() {
   );
 
   grid.classList.toggle('is-list-view', getInventoryView('stock') === 'list');
-  const stockPanel = document.getElementById('stock');
-  if (stockPanel) stockPanel.querySelectorAll('.view-switch-button').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.view === getInventoryView('stock'))));
+  const stockViewButton = document.querySelector('[data-view-toggle="stock"]');
+  if (stockViewButton) {
+    const nextView = getInventoryView('stock') === 'list' ? 'grid' : 'list';
+    const label = nextView === 'list' ? 'เปลี่ยนเป็นแบบรายการ' : 'เปลี่ยนเป็นแบบการ์ด';
+    stockViewButton.textContent = nextView === 'list' ? '☷' : '▦';
+    stockViewButton.setAttribute('aria-label', label);
+    stockViewButton.title = label;
+  }
   grid.innerHTML = '';
   if (!stockCheckItems.length) {
     grid.textContent = 'ยังไม่มีวัตถุดิบในทะเบียน';
@@ -3846,8 +3857,14 @@ function filterInventoryList() {
     return categoryMatch && searchMatch;
   });
   list.classList.toggle('is-list-view', getInventoryView('inventory') === 'list');
-  const inventoryPanel = document.getElementById('inventory');
-  if (inventoryPanel) inventoryPanel.querySelectorAll('.view-switch-button').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.view === getInventoryView('inventory'))));
+  const inventoryViewButton = document.querySelector('[data-view-toggle="inventory"]');
+  if (inventoryViewButton) {
+    const nextView = getInventoryView('inventory') === 'list' ? 'grid' : 'list';
+    const label = nextView === 'list' ? 'เปลี่ยนเป็นแบบรายการ' : 'เปลี่ยนเป็นแบบการ์ด';
+    inventoryViewButton.textContent = nextView === 'list' ? '☷' : '▦';
+    inventoryViewButton.setAttribute('aria-label', label);
+    inventoryViewButton.title = label;
+  }
   list.innerHTML = '';
   if (!filteredInventory.length) { list.textContent = query ? 'ไม่พบวัตถุดิบที่ตรงกับคำค้นหา' : 'ไม่พบวัตถุดิบในหมวดหมู่นี้'; return; }
   filteredInventory.forEach(item => {
