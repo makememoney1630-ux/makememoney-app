@@ -1934,6 +1934,149 @@
       body { -webkit-tap-highlight-color:transparent; }
     }
 
+  
+    
+    /* ===== Stock Check page: premium Liquid Glass cards ===== */
+    #stock .stock-check-grid {
+      gap:12px;
+      margin-top:14px;
+      margin-bottom:20px;
+    }
+    #stock .stock-check-card {
+      position:relative;
+      overflow:hidden;
+      min-height:0;
+      padding:15px 13px 12px;
+      border:1px solid var(--border) !important;
+      border-radius:19px !important;
+      background:linear-gradient(145deg,rgba(255,255,255,.105),rgba(255,255,255,.035)) !important;
+      color:var(--text) !important;
+      box-shadow:0 10px 24px rgba(0,0,0,.16),inset 0 1px 0 var(--glass-highlight) !important;
+      -webkit-backdrop-filter:blur(20px) saturate(145%);
+      backdrop-filter:blur(20px) saturate(145%);
+      transition:border-color .2s ease,box-shadow .2s ease,transform .2s ease;
+    }
+    #stock .stock-check-card::before {
+      content:"";
+      position:absolute;
+      inset:0 auto 0 0;
+      width:3px;
+      background:linear-gradient(180deg,rgba(255,255,255,.34),transparent);
+      pointer-events:none;
+    }
+    #stock .stock-check-card.is-unchecked {
+      background:linear-gradient(145deg,rgba(255,255,255,.105),rgba(255,255,255,.035)) !important;
+      border-color:var(--border) !important;
+    }
+    #stock .stock-check-card.is-match {
+      background:linear-gradient(145deg,rgba(42,190,125,.16),rgba(42,190,125,.055)) !important;
+      border-color:rgba(65,210,150,.38) !important;
+    }
+    #stock .stock-check-card.is-short {
+      background:linear-gradient(145deg,rgba(255,95,105,.16),rgba(255,95,105,.055)) !important;
+      border-color:rgba(255,105,115,.38) !important;
+    }
+    #stock .stock-check-card.is-over {
+      background:linear-gradient(145deg,rgba(245,174,75,.17),rgba(245,174,75,.055)) !important;
+      border-color:rgba(245,174,75,.4) !important;
+    }
+    #stock .stock-check-name {
+      min-height:38px;
+      margin-bottom:9px;
+      color:var(--text) !important;
+      font-size:14px;
+      font-weight:750;
+      line-height:1.45;
+    }
+    #stock .stock-check-system {
+      margin-bottom:11px;
+      color:var(--muted) !important;
+      font-size:11.5px;
+      line-height:1.55;
+    }
+    #stock .stock-check-card .stock-check-label {
+      color:var(--muted) !important;
+      font-size:11px;
+      font-weight:650;
+    }
+    #stock .stock-check-card input {
+      min-height:48px;
+      margin:6px 0 9px;
+      padding:10px 11px;
+      border:1px solid var(--border) !important;
+      border-radius:13px !important;
+      background:rgba(5,8,15,.34) !important;
+      color:var(--text) !important;
+      box-shadow:inset 0 2px 5px rgba(0,0,0,.15),0 1px 0 var(--glass-highlight) !important;
+      font-size:16px;
+      font-weight:650;
+    }
+    #stock .stock-check-card input:focus {
+      outline:none;
+      border-color:var(--accent) !important;
+      box-shadow:0 0 0 3px var(--accent-soft),inset 0 2px 5px rgba(0,0,0,.12) !important;
+    }
+    #stock .stock-check-diff {
+      min-height:20px;
+      margin-top:7px;
+      padding-top:7px;
+      border-top:1px solid var(--border);
+      color:var(--muted);
+      font-size:11.5px;
+      font-weight:750;
+    }
+    #stock .stock-check-diff.short { color:var(--red) !important; }
+    #stock .stock-check-diff.over { color:#e8b45f !important; }
+    #stock .stock-check-diff.match { color:var(--green) !important; }
+    #stock .stock-check-first-note,#stock .stock-check-blocked { color:var(--muted) !important; }
+    #stock .stock-check-summary {
+      padding:11px 13px;
+      border:1px solid var(--border);
+      border-radius:14px;
+      background:var(--stat) !important;
+      color:var(--muted) !important;
+    }
+    #stock .stock-check-complete {
+      border:1px solid rgba(65,210,150,.4) !important;
+      border-radius:18px;
+      background:linear-gradient(135deg,rgba(42,190,125,.2),rgba(42,190,125,.07)) !important;
+      color:var(--text) !important;
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 8px 22px rgba(0,0,0,.12);
+    }
+    #stock .stock-check-complete strong { color:var(--green) !important; }
+    #stock .stock-check-complete span { color:var(--muted) !important; }
+    #stock #stockCheckDate,#stock #stockSearch {
+      border-radius:15px !important;
+      min-height:50px;
+    }
+    #stock #saveStockBatchButton {
+      min-height:56px;
+      border-radius:18px !important;
+      letter-spacing:.1px;
+    }
+    :root[data-theme="light"] #stock .stock-check-card {
+      background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(238,242,248,.88)) !important;
+      box-shadow:0 9px 22px rgba(38,48,68,.09),inset 0 1px 0 rgba(255,255,255,.95) !important;
+    }
+    :root[data-theme="light"] #stock .stock-check-card.is-match {
+      background:linear-gradient(145deg,rgba(228,249,238,.98),rgba(211,241,225,.82)) !important;
+    }
+    :root[data-theme="light"] #stock .stock-check-card.is-short {
+      background:linear-gradient(145deg,rgba(255,235,236,.98),rgba(250,220,222,.82)) !important;
+    }
+    :root[data-theme="light"] #stock .stock-check-card.is-over {
+      background:linear-gradient(145deg,rgba(255,246,225,.98),rgba(248,235,204,.82)) !important;
+    }
+    :root[data-theme="light"] #stock .stock-check-card input {
+      background:rgba(255,255,255,.88) !important;
+      box-shadow:inset 0 2px 5px rgba(38,48,68,.06) !important;
+    }
+    @media(max-width:520px) {
+      #stock .stock-check-grid { gap:10px; }
+      #stock .stock-check-card { padding:13px 11px 11px; border-radius:17px !important; }
+      #stock .stock-check-name { font-size:13px; }
+    }
+
   </style>
 </head>
 
