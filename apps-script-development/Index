@@ -27,7 +27,9 @@
     }
     var initialTheme = document.documentElement.dataset.theme;
     var statusBarMeta = document.getElementById('appAppleStatusBarStyle');
-    if (statusBarMeta) statusBarMeta.setAttribute('content', initialTheme === 'dark' ? 'black' : 'default');
+    if (statusBarMeta) {
+      statusBarMeta.setAttribute('content', initialTheme === 'dark' ? 'black' : 'default');
+    }
   })();
 </script>
 
@@ -1923,11 +1925,16 @@
     @media(max-width:360px){nav.app-bottom-nav button{font-size:8.5px!important}}
 
 
-    /* iOS Home Screen Web App: paint the status-bar safe area explicitly */
+    /* iOS Home Screen Web App: paint the entire safe-area canvas from the root */
     html, html[data-theme="dark"], html[data-theme="light"] {
       min-height:100% !important;
       background-color:var(--bg) !important;
     }
+    html[data-theme="dark"] body,
+    html[data-theme="light"] body {
+      background-color:var(--bg) !important;
+    }
+    /* ปิดช่อง Safe Area ด้านบนด้วยสีธีม ป้องกันแถบขาวบน iPhone */
     html::before {
       content:"";
       position:fixed;
@@ -1938,10 +1945,6 @@
       background:var(--bg);
       z-index:99999;
       pointer-events:none;
-    }
-    html[data-theme="dark"] body,
-    html[data-theme="light"] body {
-      background-color:var(--bg) !important;
     }
     @supports (-webkit-touch-callout:none) {
       html, body { min-height:100%; }
@@ -5516,7 +5519,7 @@ function applyAppTheme(theme, saveChoice) {
   const selected = theme === 'light' ? 'light' : 'dark';
   document.documentElement.dataset.theme = selected;
 
-  // ปรับสีแถบสถานะของ iOS และสีแถบเบราว์เซอร์ให้ตรงกับธีม
+  // ปรับสีแถบสถานะ/แถบด้านบนของ iOS ให้ตรงกับธีมที่เลือก
   const themeColor = document.getElementById('appThemeColor');
   if (themeColor) themeColor.setAttribute('content', selected === 'dark' ? '#080a10' : '#e9edf3');
   const statusBarStyle = document.getElementById('appAppleStatusBarStyle');
