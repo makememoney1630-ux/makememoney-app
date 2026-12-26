@@ -1882,6 +1882,36 @@
     .history-readonly .purchase-swipe-content,.history-readonly .stock-swipe-content{transform:none!important;left:0!important}
     @media(max-width:390px){.history-filter{grid-template-columns:minmax(95px,.85fr) minmax(0,1.15fr)}.history-filter .history-today-btn{grid-column:1/-1}}
 
+  
+    /* Liquid Glass history cards: shared palette across all four history pages */
+    #purchaseHistory .purchase-batch-card,#stockHistory .stock-batch-card,#salesHistory .item,#expenseHistory .item{
+      background:linear-gradient(145deg,var(--card),var(--field))!important;color:var(--text)!important;
+      border:1px solid var(--border)!important;box-shadow:var(--shadow),inset 0 1px 0 var(--glass-highlight)!important;
+      -webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%);
+    }
+    #purchaseHistory .purchase-swipe-content,#stockHistory .stock-swipe-content{
+      background:linear-gradient(145deg,var(--field),var(--card))!important;color:var(--text)!important;border:0!important;
+    }
+    #purchaseHistory .purchase-swipe-area,#stockHistory .stock-swipe-area,#purchaseHistory .purchase-batch-header,#purchaseHistory .purchase-batch-edit-item{border-color:var(--border)!important}
+    #purchaseHistory .purchase-history-details,#stockHistory .stock-history-details,#salesHistory .purchase-history-details,#expenseHistory .purchase-history-details{color:var(--text)!important}
+    #purchaseHistory .purchase-batch-date,#stockHistory .stock-batch-heading small,#stockHistory .stock-batch-count{color:var(--muted)!important}
+    #purchaseHistory .purchase-batch-heading>div:first-child,#purchaseHistory .purchase-history-details>div:first-child,#purchaseHistory .purchase-item-total,#purchaseHistory .purchase-history-total,#stockHistory .stock-batch-heading strong,#stockHistory .stock-history-details strong,#salesHistory .purchase-history-total,#expenseHistory .purchase-history-total,#salesHistory .purchase-history-details>div:first-child,#expenseHistory .purchase-history-details>div:first-child{color:var(--accent)!important}
+    #purchaseHistory .purchase-batch-edit-item input,#purchaseHistory .purchase-batch-edit-item textarea,#expenseHistory .item input,#expenseHistory .item textarea{color:var(--text)!important;background:var(--field)!important;border:1px solid var(--border)!important}
+    #purchaseHistory .purchase-edit-btn,#stockHistory .stock-batch-edit{color:var(--text)!important;background:var(--field)!important;border:1px solid var(--border)!important;box-shadow:inset 0 1px 0 var(--glass-highlight)!important}
+
+    /* Floating capsule navigation with outlined icons and a distinct selected tab */
+    nav.app-bottom-nav{left:50%!important;right:auto!important;bottom:calc(9px + env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important;width:min(calc(100% - 24px),680px)!important;display:flex;align-items:stretch;gap:3px;padding:7px!important;border:1px solid var(--border)!important;border-radius:32px!important;background:var(--nav-bg)!important;box-shadow:0 18px 45px rgba(0,0,0,.30),inset 0 1px 0 var(--glass-highlight)!important;-webkit-backdrop-filter:blur(28px) saturate(175%)!important;backdrop-filter:blur(28px) saturate(175%)!important}
+    nav.app-bottom-nav button{flex:1 1 0;min-width:0;min-height:78px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:8px 2px!important;border:1px solid transparent!important;border-radius:25px!important;color:var(--muted)!important;background:transparent!important;box-shadow:none!important;font-family:inherit;font-size:clamp(9px,2.5vw,11px)!important;font-weight:600;line-height:1.2;white-space:normal;transition:background .22s ease,color .22s ease,transform .22s ease,box-shadow .22s ease}
+    nav.app-bottom-nav button::before{content:none!important;display:none!important}
+    nav.app-bottom-nav .nav-icon{width:25px;height:25px;display:flex;align-items:center;justify-content:center;color:currentColor;opacity:.86;transition:transform .22s ease,opacity .22s ease}
+    nav.app-bottom-nav .nav-icon svg{width:24px;height:24px;display:block}
+    nav.app-bottom-nav button.active{color:var(--text)!important;background:rgba(255,255,255,.13)!important;border-color:rgba(255,255,255,.08)!important;box-shadow:inset 0 1px 0 var(--glass-highlight),0 5px 16px rgba(0,0,0,.14)!important}
+    :root[data-theme="light"] nav.app-bottom-nav button.active{background:rgba(55,70,95,.11)!important;border-color:rgba(55,70,95,.08)!important}
+    nav.app-bottom-nav button.active .nav-icon{opacity:1;transform:translateY(-1px)}
+    nav.app-bottom-nav button:active{transform:scale(.96)}
+    @media(max-width:520px){nav.app-bottom-nav{width:calc(100% - 24px)!important;padding:6px!important;gap:2px}nav.app-bottom-nav button{min-height:76px;padding:7px 1px!important;gap:4px}nav.app-bottom-nav .nav-icon,nav.app-bottom-nav .nav-icon svg{width:23px;height:23px}}
+    @media(max-width:360px){nav.app-bottom-nav button{font-size:8.5px!important}}
+
   </style>
 </head>
 
@@ -1901,13 +1931,13 @@
 
 <main>
 
-  <nav>
-    <button class="active" onclick="showTab('dashboard',this)">ภาพรวม</button>
-    <button onclick="showTab('sales',this)">รายรับ</button>
-    <button onclick="showTab('purchase',this)">ซื้อวัตถุดิบ</button>
-    <button onclick="showTab('expense',this)">รายจ่าย</button>
-    <button onclick="showTab('stock',this)">ตรวจสต็อก</button>
-    <button onclick="showTab('inventory',this)">ทะเบียนวัตถุดิบ</button>
+  <nav class="app-bottom-nav" aria-label="เมนูหลัก">
+    <button class="active" onclick="showTab('dashboard',this)"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span><span>ภาพรวม</span></button>
+    <button onclick="showTab('sales',this)"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M7 6V4h10v2M7 15h3m4 0h3"/></svg></span><span>รายรับ</span></button>
+    <button onclick="showTab('purchase',this)"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M2 3h2l2.5 12.5a2 2 0 0 0 2 1.5h9.8a2 2 0 0 0 1.9-1.4L22 8H5"/></svg></span><span>ซื้อวัตถุดิบ</span></button>
+    <button onclick="showTab('expense',this)"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12a2 2 0 0 1 2 2v16l-4-2-4 2-4-2-4 2V5a2 2 0 0 1 2-2Z"/><path d="M8 8h8M8 12h8M8 16h4"/></svg></span><span>รายจ่าย</span></button>
+    <button onclick="showTab('stock',this)"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="M3 7v10l9 5 9-5V7M12 12v10"/></svg></span><span>ตรวจสต๊อก</span></button>
+    <button onclick="showTab('inventory',this)"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg></span><span>ทะเบียนวัตถุดิบ</span></button>
   </nav>
 
 
