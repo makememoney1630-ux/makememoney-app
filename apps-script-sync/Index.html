@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="th" data-theme="dark">
 <head>
   <base target="_top">
   <meta charset="UTF-8">
@@ -14,6 +14,18 @@
   <meta name="apple-mobile-web-app-title" content="MakeMeMoney">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+<script>
+  // โหลดธีมที่ผู้ใช้เลือกไว้ก่อนแสดงผล เพื่อลดการกระพริบของสีหน้าจอ
+  (function () {
+    try {
+      document.documentElement.dataset.theme =
+        localStorage.getItem('makememoney-theme') || 'dark';
+    } catch (error) {
+      document.documentElement.dataset.theme = 'dark';
+    }
+  })();
+</script>
 
   <style>
     :root {
@@ -1558,14 +1570,247 @@
     .inventory-form-heading h3 { margin:0; font-size:18px; }
     .inventory-form-close { width:36px; height:36px; border:0; border-radius:10px; background:var(--stat); color:var(--text); font-size:25px; line-height:1; }
     @media (max-width:360px) { .inventory-grid { gap:7px; } .inventory-card { padding:9px; } }
-</style>
+
+    /* ===== MakeMeMoney Liquid Glass Theme ===== */
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #080a10;
+      --card: rgba(23, 27, 38, .72);
+      --field: rgba(255, 255, 255, .075);
+      --stat: rgba(255, 255, 255, .065);
+      --text: #f5f7fb;
+      --muted: #a5adbd;
+      --border: rgba(220, 230, 255, .19);
+      --accent: #e9edf7;
+      --accent-2: #b9c4d8;
+      --accent-soft: rgba(220, 230, 255, .12);
+      --green: #55e6a5;
+      --green-soft: rgba(39, 207, 135, .15);
+      --red: #ff777f;
+      --red-soft: rgba(255, 85, 100, .15);
+      --nav-bg: rgba(18, 22, 32, .72);
+      --shadow: 0 18px 48px rgba(0, 0, 0, .42);
+      --glass-highlight: rgba(255,255,255,.22);
+    }
+
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg: #e9edf3;
+      --card: rgba(255, 255, 255, .72);
+      --field: rgba(255, 255, 255, .78);
+      --stat: rgba(255, 255, 255, .62);
+      --text: #171b25;
+      --muted: #687184;
+      --border: rgba(255, 255, 255, .82);
+      --accent: #303847;
+      --accent-2: #66738a;
+      --accent-soft: rgba(55, 70, 95, .09);
+      --green: #13875a;
+      --green-soft: rgba(19, 135, 90, .11);
+      --red: #c83f4d;
+      --red-soft: rgba(200, 63, 77, .11);
+      --nav-bg: rgba(255, 255, 255, .72);
+      --shadow: 0 18px 44px rgba(38, 48, 68, .14);
+      --glass-highlight: rgba(255,255,255,.95);
+    }
+
+    html[data-theme] { min-height:100%; background:var(--bg); }
+    body {
+      background:
+        radial-gradient(560px 420px at 8% -8%, rgba(185,198,225,.15), transparent 70%),
+        radial-gradient(620px 480px at 105% 18%, rgba(120,145,190,.12), transparent 72%),
+        var(--bg) !important;
+      color:var(--text) !important;
+      transition:background .25s ease, color .25s ease;
+    }
+    body::before {
+      content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+      background:
+        radial-gradient(540px 420px at 12% 0%, rgba(255,255,255,.08), transparent 72%),
+        radial-gradient(620px 500px at 100% 30%, rgba(130,150,190,.09), transparent 72%);
+    }
+
+    header {
+      overflow:visible;
+      color:var(--text) !important;
+      background:linear-gradient(125deg, rgba(12,15,23,.96), rgba(35,42,58,.84)) !important;
+      border:1px solid var(--border);
+      border-top:0;
+      border-radius:0 0 30px 30px;
+      box-shadow:0 18px 42px rgba(0,0,0,.22), inset 0 1px 0 var(--glass-highlight);
+      padding:calc(24px + env(safe-area-inset-top)) 22px 28px;
+      display:flex; align-items:center; justify-content:space-between; gap:16px;
+    }
+    :root[data-theme="light"] header {
+      background:linear-gradient(125deg, rgba(255,255,255,.84), rgba(220,227,239,.78)) !important;
+    }
+    header::after { opacity:.32; pointer-events:none; }
+    header h1 { color:var(--text); filter:none; }
+    header p { color:var(--muted) !important; }
+
+    .theme-toggle {
+      position:relative; z-index:2; flex:0 0 auto;
+      display:inline-flex; align-items:center; gap:8px;
+      min-height:42px; padding:8px 13px;
+      border:1px solid var(--border); border-radius:999px;
+      color:var(--text); background:rgba(255,255,255,.09);
+      box-shadow:inset 0 1px 0 var(--glass-highlight), 0 6px 18px rgba(0,0,0,.15);
+      -webkit-backdrop-filter:blur(18px) saturate(160%);
+      backdrop-filter:blur(18px) saturate(160%);
+      font-family:inherit; font-size:12px; font-weight:600; line-height:1.2; white-space:nowrap;
+    }
+    .theme-toggle .theme-icon { font-size:17px; line-height:1; }
+    .theme-toggle:active { transform:scale(.97); }
+
+    main { margin-top:16px; }
+    .panel, .stat, .item, .edit-hint, .app-modal-card, .inventory-form-card,
+    .purchase-row, .history-card, .stock-batch-card, .inventory-card {
+      background:var(--card) !important;
+      color:var(--text);
+      border:1px solid var(--border) !important;
+      box-shadow:var(--shadow), inset 0 1px 0 var(--glass-highlight);
+      -webkit-backdrop-filter:blur(24px) saturate(155%);
+      backdrop-filter:blur(24px) saturate(155%);
+    }
+    .panel { border-radius:26px; }
+    .panel::before {
+      content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+      background:linear-gradient(145deg, rgba(255,255,255,.10), transparent 42%);
+    }
+    h2::before { background:linear-gradient(180deg,#f5f7fb,#929db2); box-shadow:0 0 14px rgba(220,230,255,.24); }
+    h2,h3,label,.item strong,.inventory-card strong { color:var(--text); }
+    .hint, .item span, .inventory-card span { color:var(--muted) !important; }
+
+    nav {
+      bottom:calc(12px + env(safe-area-inset-bottom));
+      width:min(calc(100% - 24px), 680px);
+      padding:7px;
+      border:1px solid var(--border);
+      border-radius:30px;
+      background:var(--nav-bg);
+      box-shadow:0 18px 45px rgba(0,0,0,.32), inset 0 1px 0 var(--glass-highlight);
+      -webkit-backdrop-filter:blur(26px) saturate(175%);
+      backdrop-filter:blur(26px) saturate(175%);
+    }
+    nav button { color:var(--muted); border-radius:23px; }
+    nav button.active {
+      color:var(--text);
+      background:rgba(255,255,255,.14);
+      box-shadow:inset 0 1px 0 var(--glass-highlight), 0 4px 14px rgba(0,0,0,.12);
+    }
+    :root[data-theme="light"] nav button.active { background:rgba(45,58,80,.10); }
+
+    input, select, textarea {
+      color:var(--text) !important;
+      background-color:var(--field) !important;
+      border:1px solid var(--border) !important;
+      border-radius:16px;
+      box-shadow:inset 0 1px 2px rgba(0,0,0,.08);
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color:rgba(160,180,220,.72) !important;
+      box-shadow:0 0 0 4px rgba(160,180,220,.14) !important;
+    }
+    input[readonly] { color:var(--muted) !important; }
+    input::placeholder, textarea::placeholder { color:var(--muted) !important; }
+    select option { color:var(--text); background:var(--bg); }
+
+    .save {
+      color:#10131a !important;
+      background:linear-gradient(180deg,#ffffff,#cbd3e1) !important;
+      border:1px solid rgba(255,255,255,.65) !important;
+      border-radius:18px;
+      box-shadow:0 9px 24px rgba(0,0,0,.22), inset 0 1px 0 #fff !important;
+    }
+    :root[data-theme="light"] .save {
+      color:#fff !important;
+      background:linear-gradient(180deg,#39465b,#171e2b) !important;
+    }
+    .cancel, .edit-button, .history-btn, .inventory-form-close,
+    .app-modal-cancel, .stock-batch-edit, .stock-batch-delete {
+      color:var(--text) !important;
+      background:var(--field) !important;
+      border:1px solid var(--border) !important;
+      box-shadow:inset 0 1px 0 var(--glass-highlight);
+    }
+    .edit-button, .history-btn-edit { color:var(--text) !important; }
+    .history-btn-delete, .purchase-delete-btn { color:var(--red) !important; }
+    .purchase-edit-btn { color:#111722 !important; background:linear-gradient(180deg,#fff,#cbd3e1) !important; }
+
+    .message {
+      color:var(--muted);
+      background:var(--stat) !important;
+      border:1px solid var(--border);
+      border-radius:15px;
+      -webkit-backdrop-filter:blur(18px);
+      backdrop-filter:blur(18px);
+    }
+    .message.ok { color:var(--green) !important; background:var(--green-soft) !important; border-color:rgba(75,220,155,.28); }
+    .message.error { color:var(--red) !important; background:var(--red-soft) !important; border-color:rgba(255,100,115,.28); }
+
+    .stat { border-radius:20px; }
+    .stat.profit, .stat.profit.pos, .stat.profit.neg {
+      color:var(--text) !important;
+      background:linear-gradient(145deg, rgba(255,255,255,.12), rgba(255,255,255,.035)) !important;
+      border:1px solid var(--border) !important;
+      box-shadow:var(--shadow), inset 0 1px 0 var(--glass-highlight) !important;
+    }
+    .stat.profit small { color:var(--muted) !important; }
+    .stat.profit strong { color:var(--text) !important; }
+    .stat.profit.pos strong { color:var(--green) !important; text-shadow:0 0 22px rgba(65,230,160,.16); }
+    .stat.profit.neg strong { color:var(--red) !important; text-shadow:0 0 22px rgba(255,90,105,.14); }
+
+    .app-modal-backdrop, .inventory-form-backdrop { background:rgba(0,0,0,.62) !important; backdrop-filter:blur(8px); }
+    .app-modal-card, .inventory-form-card, .app-confirm-box {
+      color:var(--text) !important; background:var(--card) !important;
+      border:1px solid var(--border) !important; border-radius:24px !important;
+      box-shadow:0 24px 70px rgba(0,0,0,.38), inset 0 1px 0 var(--glass-highlight) !important;
+    }
+    .app-modal-card p { color:var(--muted) !important; }
+    .app-modal-confirm, .app-confirm-ok { background:linear-gradient(180deg,#fff,#cbd3e1) !important; color:#111722 !important; border:0 !important; }
+    .app-modal-cancel, .app-confirm-cancel { background:var(--field) !important; color:var(--text) !important; border:1px solid var(--border) !important; }
+
+    #lowStockCard .item {
+      border-left:3px solid #f3a34f !important;
+      background:linear-gradient(120deg, rgba(243,163,79,.12), var(--card)) !important;
+    }
+    #lowStockCard .item strong { color:var(--text) !important; }
+    #lowStockCard .item span { color:var(--muted) !important; }
+    #systemStatus.status-ok { color:var(--green) !important; }
+    #systemStatus.status-error { color:var(--red) !important; }
+    #systemStatus.status-loading { color:var(--muted) !important; }
+    .inventory-list { border-top:1px solid var(--border); }
+    .item { border-radius:17px; }
+    .edit-hint { color:var(--text) !important; }
+    .purchase-summary { color:var(--text) !important; }
+    .purchase-summary strong { color:var(--text) !important; }
+    .stock-swipe-content, .purchase-details, .history-details { color:var(--text); }
+
+    @media (max-width:520px) {
+      header { padding-left:16px; padding-right:16px; gap:8px; }
+      header h1 { font-size:21px; }
+      header p { font-size:11px; }
+      .theme-toggle { min-height:38px; padding:7px 10px; font-size:11px; }
+      .theme-toggle .theme-label { display:none; }
+      main { padding-left:12px; padding-right:12px; }
+      nav { width:calc(100% - 16px); }
+    }
+
+  </style>
 </head>
 
 <body>
 
 <header>
-  <h1>💰 MakeMeMoney</h1>
-  <p>ระบบบริหารจัดการร้านจ๊ะจ๋าก๋วยเตี๋ยวเรือ</p>
+  <div class="brand">
+    <h1>💰 MakeMeMoney</h1>
+    <p>ระบบบริหารจัดการร้านจ๊ะจ๋าก๋วยเตี๋ยวเรือ</p>
+  </div>
+  <button type="button" id="themeToggle" class="theme-toggle"
+    aria-label="เปลี่ยนธีม" aria-pressed="true" onclick="toggleAppTheme()">
+    <span class="theme-icon" aria-hidden="true">☀</span>
+    <span class="theme-label">โหมดสว่าง</span>
+  </button>
 </header>
 
 <main>
@@ -3090,7 +3335,7 @@ function loadData(showMsg) {
     message.textContent = '';
   }
 
-  if (status) status.textContent = 'กำลังโหลด';
+  if (status) setSystemStatus('กำลังโหลด');
 
   google.script.run
     .withSuccessHandler(data => {
@@ -3143,7 +3388,7 @@ function loadData(showMsg) {
           }
         }
 
-        if (status) status.textContent = 'เชื่อมต่อแล้ว';
+        if (status) setSystemStatus('เชื่อมต่อแล้ว');
 
         // Dropdown วัตถุดิบ
         ['p_material', 't_material'].forEach(id => {
@@ -3181,7 +3426,7 @@ function loadData(showMsg) {
         }
 
       } catch (error) {
-        if (status) status.textContent = 'มีปัญหา';
+        if (status) setSystemStatus('มีปัญหา');
         message.className = 'message error';
         message.textContent = error.message || String(error);
       } finally {
@@ -4687,7 +4932,49 @@ function addInventoryCategory() {
 
 
 // เริ่มต้นระบบ
+
+/* ===== Manual Light / Dark Theme ===== */
+function setSystemStatus(text) {
+  const status = document.getElementById('systemStatus');
+  if (!status) return;
+  status.textContent = text;
+  status.classList.remove('status-ok', 'status-error', 'status-loading');
+  if (text === 'เชื่อมต่อแล้ว') status.classList.add('status-ok');
+  else if (text === 'มีปัญหา') status.classList.add('status-error');
+  else status.classList.add('status-loading');
+}
+
+function applyAppTheme(theme, saveChoice) {
+  const selected = theme === 'light' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = selected;
+
+  const toggle = document.getElementById('themeToggle');
+  if (toggle) {
+    const isDark = selected === 'dark';
+    toggle.setAttribute('aria-pressed', String(isDark));
+    toggle.setAttribute('aria-label', isDark ? 'เปลี่ยนเป็นโหมดสว่าง' : 'เปลี่ยนเป็นโหมดกลางคืน');
+    const icon = toggle.querySelector('.theme-icon');
+    const label = toggle.querySelector('.theme-label');
+    if (icon) icon.textContent = isDark ? '☀' : '☾';
+    if (label) label.textContent = isDark ? 'โหมดสว่าง' : 'โหมดกลางคืน';
+  }
+
+  if (saveChoice) {
+    try {
+      localStorage.setItem('makememoney-theme', selected);
+    } catch (error) {
+      // หากอุปกรณ์ปิดการใช้ localStorage ธีมยังทำงานได้ในหน้าปัจจุบัน
+    }
+  }
+}
+
+function toggleAppTheme() {
+  const current = document.documentElement.dataset.theme || 'dark';
+  applyAppTheme(current === 'dark' ? 'light' : 'dark', true);
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+  applyAppTheme(document.documentElement.dataset.theme || 'dark', false);
   // จำข้อความปุ่มเริ่มต้นของทุกฟอร์ม
   document.querySelectorAll('form').forEach(form => {
     const btn = form.querySelector('button[type="submit"]');
