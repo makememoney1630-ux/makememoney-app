@@ -5317,19 +5317,48 @@ function dashboardFormatChange(current, previous) {
 }
 function renderDashboardComparison(data) {
   const rows=[['ยอดขาย',data.salesMonth,data.previousSalesMonth,true],['รายจ่ายรวม',data.expenseTotalMonth,data.previousExpenseTotalMonth,false],['กำไรประมาณการ',data.grossProfit,data.previousGrossProfit,true]];
-  const host=document.getElementById('dashboardCompare');host.textContent='';
-  rows.forEach(row=>{
-    const line=document.createElement('div');line.className='dashboard-compare-row';
-    const label=document.createElement('span');label.className='dashboard-compare-label';label.textContent=row[0];
-    const value=document.createElement('div');value.className='dashboard-compare-value';
-    const amount=document.createElement('strong');amount.className='dashboard-compare-amount';amount.textContent=money(row[1]);
-    const change=document.createElement('span');const prev=Number(row[2]);const current=Number(row[1]);
-    const pct=prev===0?null:(current-prev)/Math.abs(prev);
+  const host=document.getElementById('dashboardCompare');
+  host.textContent='';
+  host.style.cssText='display:flex;flex-direction:column;gap:0;width:100%;';
+  rows.forEach((row,index)=>{
+    const current=Number(row[1])||0;
+    const previous=Number(row[2])||0;
+    const hasPrevious=previous!==0;
+    const pct=hasPrevious?(current-previous)/Math.abs(previous):null;
+    const line=document.createElement('div');
+    line.className='dashboard-compare-row';
+    line.style.cssText='display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)!important;align-items:start!important;gap:12px!important;width:100%;box-sizing:border-box;padding:15px 2px!important;border-bottom:'+(index===rows.length-1?'0':'1px solid var(--border)')+';';
+
+    const label=document.createElement('span');
+    label.className='dashboard-compare-label';
+    label.textContent=row[0];
+    label.style.cssText='display:block!important;text-align:left!important;align-self:start!important;padding-top:4px;font-size:14px;line-height:1.45;font-weight:650;color:var(--text);';
+
+    const value=document.createElement('div');
+    value.className='dashboard-compare-value';
+    value.style.cssText='min-width:0;display:flex!important;flex-direction:column!important;align-items:flex-end!important;gap:5px;text-align:right!important;';
+
+    const amount=document.createElement('strong');
+    amount.className='dashboard-compare-amount';
+    amount.textContent=money(current);
+    amount.style.cssText='display:block;font-size:16px;line-height:1.35;font-weight:750;color:var(--text);white-space:nowrap;font-variant-numeric:tabular-nums;';
+
+    const change=document.createElement('span');
     change.className='dashboard-change '+(pct===null||pct===0?'neutral':((pct>0)===row[3]?'up':'down'));
-    change.textContent=prev===0?'ยังไม่มีฐานเปรียบเทียบ':dashboardFormatChange(current,prev);
-    const previous=document.createElement('span');previous.className='dashboard-previous-value';previous.textContent='เดือนก่อน '+money(prev);
-    const detail=document.createElement('div');detail.className='dashboard-compare-detail';detail.appendChild(change);detail.appendChild(previous);
-    value.appendChild(amount);value.appendChild(detail);line.appendChild(label);line.appendChild(value);host.appendChild(line);
+    change.textContent=hasPrevious?dashboardFormatChange(current,previous):'ยังไม่มีฐานเปรียบเทียบ';
+    change.style.cssText='display:block;margin:0;font-size:11px;line-height:1.4;text-align:right;';
+
+    const previousLine=document.createElement('span');
+    previousLine.className='dashboard-previous-value';
+    previousLine.textContent='เดือนก่อน '+money(previous);
+    previousLine.style.cssText='display:block;color:var(--muted);font-size:10px;line-height:1.4;text-align:right;white-space:nowrap;';
+
+    value.appendChild(amount);
+    value.appendChild(change);
+    value.appendChild(previousLine);
+    line.appendChild(label);
+    line.appendChild(value);
+    host.appendChild(line);
   });
 }
 function renderDashboardChart(days) {
