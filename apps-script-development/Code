@@ -1190,6 +1190,8 @@ function getDashboardData(selectedYear, selectedMonth) {
   const month = monthNumber - 1;
   const start = new Date(year, month, 1);
   const end = new Date(year, month + 1, 1);
+  const previousStart = new Date(year, month - 1, 1);
+  const previousEnd = new Date(year, month, 1);
 
   function readRows(key, columnCount) {
     const sh = sheet(key);
@@ -1211,6 +1213,10 @@ function getDashboardData(selectedYear, selectedMonth) {
       date < end;
   }
 
+  function isInPreviousMonth(date) {
+    return date instanceof Date && date >= previousStart && date < previousEnd;
+  }
+
   function isToday(date) {
     return isCurrentMonth &&
       date instanceof Date &&
@@ -1226,6 +1232,8 @@ function getDashboardData(selectedYear, selectedMonth) {
   const salesMonth = sales.reduce(
     (sum, r) => sum + (Number(r[2]) || 0), 0
   );
+
+  const previousSalesMonth = readRows('sales', 4).filter(r => isInPreviousMonth(r[0])).reduce((sum, r) => sum + (Number(r[2]) || 0), 0);
 
   const salesToday = isCurrentMonth
     ? sales.filter(r => isToday(r[0]))
@@ -1248,6 +1256,9 @@ function getDashboardData(selectedYear, selectedMonth) {
     (sum, r) => sum + (Number(r[3]) || 0), 0
   );
 
+  const previousExpenseMonth = readRows('expenses', 6).filter(r => isInPreviousMonth(r[0])).reduce((sum, r) => sum + (Number(r[3]) || 0), 0);
+  const previousPurchaseMonth = readRows('purchases', 9).filter(r => isInPreviousMonth(r[0])).reduce((sum, r) => sum + (Number(r[5]) || 0), 0);
+
   const expenseToday = isCurrentMonth
     ? expenses.filter(r => isToday(r[0]))
         .reduce((sum, r) => sum + (Number(r[3]) || 0), 0)
@@ -1261,6 +1272,19 @@ function getDashboardData(selectedYear, selectedMonth) {
   const stockCostMonth = stock.reduce(
     (sum, r) => sum + (Number(r[8]) || 0), 0
   );
+
+  const previousStockCostMonth = stockAll.filter(r => isInPreviousMonth(r[0])).reduce((sum, r) => sum + (Number(r[8]) || 0), 0);
+  const previousGrossProfit = Math.round((previousSalesMonth - previousStockCostMonth - previousExpenseMonth + Number.EPSILON) * 100) / 100;
+  const expenseTotalMonth = expenseMonth + purchaseMonth;
+  const previousExpenseTotalMonth = previousExpenseMonth + previousPurchaseMonth;
+  const daysInMonth = new Date(year, monthNumber, 0).getDate();
+  const dailyTrend = Array.from({ length: daysInMonth }, (_, index) => {
+    const dayDate = new Date(year, month, index + 1);
+    const dayKey = Utilities.formatDate(dayDate, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+    const daySales = sales.filter(r => r[0] instanceof Date && Utilities.formatDate(r[0], Session.getScriptTimeZone(), 'yyyy-MM-dd') === dayKey).reduce((sum, r) => sum + (Number(r[2]) || 0), 0);
+    const dayExpense = expenses.filter(r => r[0] instanceof Date && Utilities.formatDate(r[0], Session.getScriptTimeZone(), 'yyyy-MM-dd') === dayKey).reduce((sum, r) => sum + (Number(r[3]) || 0), 0);
+    return { day: index + 1, sales: daySales, expense: dayExpense };
+  });
 
   // Food Cost (%)
   const foodCostPct = salesMonth > 0
@@ -1278,6 +1302,9 @@ function getDashboardData(selectedYear, selectedMonth) {
   let stockTotal = null;
   let stockStatus = null;
   let itemCount = null;
+  let lastStockDate = null;
+  stockAll.forEach(row => { if (row[0] instanceof Date && (!lastStockDate || row[0] > lastStockDate)) lastStockDate = row[0]; });
+  lastStockDate = lastStockDate ? Utilities.formatDate(lastStockDate, Session.getScriptTimeZone(), 'dd/MM/yyyy') : '';
 
   if (isCurrentMonth) {
     const inventory = getInitData().inventory;
@@ -1358,8 +1385,15 @@ function getDashboardData(selectedYear, selectedMonth) {
     isCurrentMonth: isCurrentMonth,
     salesToday,
     salesMonth,
+    previousSalesMonth,
     expenseToday,
     expenseMonth,
+    previousExpenseMonth,
+    expenseTotalMonth,
+    previousExpenseTotalMonth,
+    previousGrossProfit,
+    dailyTrend,
+    lastStockDate,
     purchaseMonth,
     stockCostMonth,
     foodCostPct,
