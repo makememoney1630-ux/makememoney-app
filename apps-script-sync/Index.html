@@ -2116,7 +2116,20 @@
       #stock .stock-check-name { font-size:13px; }
     }
 
-  </style>
+  /* Dashboard tabs and reporting chart */
+.dashboard-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:5px;margin:14px 0 16px;background:var(--stat);border:1px solid var(--border);border-radius:14px}
+.dashboard-tab{min-height:42px;border:0;border-radius:10px;background:transparent;color:var(--muted);font-family:inherit;font-size:14px;font-weight:700}
+.dashboard-tab.active{background:var(--accent);color:#fff}
+.dashboard-pane{display:none}.dashboard-pane.active{display:block;animation:fadeUp .2s ease}.dashboard-pane[hidden]{display:none!important}
+.dashboard-cards{margin-bottom:12px}.dashboard-subhint{display:block;margin-top:7px;color:rgba(255,255,255,.78);font-size:11px}
+.dashboard-compare,.dashboard-chart-card,.dashboard-today{margin-top:12px}
+.dashboard-compare-list{display:grid}.dashboard-compare-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--border);font-size:13px}.dashboard-compare-row:last-child{border-bottom:0}
+.dashboard-compare-value{text-align:right;font-weight:700}.dashboard-change{display:block;font-size:11px;font-weight:600;margin-top:2px}.dashboard-change.up{color:var(--green)}.dashboard-change.down{color:var(--red)}.dashboard-change.neutral{color:var(--muted)}
+.dashboard-chart{display:flex;align-items:stretch;gap:3px;height:190px;overflow-x:auto;padding:12px 2px 0;border-bottom:1px solid var(--border)}
+.dashboard-chart-day{flex:1 0 12px;min-width:12px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px}
+.dashboard-chart-bars{height:155px;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:2px}.dashboard-chart-bar{width:45%;min-width:3px;border-radius:3px 3px 0 0}.dashboard-chart-bar.sales{background:#2ca879}.dashboard-chart-bar.expense{background:#e58a43}
+.dashboard-chart-day small{font-size:9px;color:var(--muted)}.dashboard-legend{display:flex;justify-content:center;gap:18px;padding-top:10px;font-size:12px;color:var(--muted)}.dashboard-legend span{display:flex;align-items:center;gap:6px}.dashboard-legend i{width:9px;height:9px;border-radius:3px;display:inline-block}.legend-sales{background:#2ca879}.legend-expense{background:#e58a43}
+</style>
 </head>
 
 <body>
@@ -2148,96 +2161,37 @@
   <!-- DASHBOARD -->
   <section id="dashboard" class="panel active">
     <h2>ภาพรวมร้าน</h2>
-
-    <div class="field">
-      <label for="dashboardMonthPicker">เลือกเดือนที่ต้องการดู</label>
-      <input
-        type="month"
-        id="dashboardMonthPicker"
-      >
-    </div>
-
+    <div class="field dashboard-month-field"><label for="dashboardMonthPicker">เลือกเดือนที่ต้องการดู</label><input type="month" id="dashboardMonthPicker"></div>
     <p class="hint" id="dashboardMonth">กำลังโหลดข้อมูล...</p>
-
-    <div class="cards">
-      <div class="stat wide profit" id="profitCard">
-        <small>กำไรหลังหักต้นทุนวัตถุดิบและรายจ่ายอื่น (ประมาณการ)</small>
-        <strong id="dashProfit">-</strong>
-      </div>
-
-      <div class="stat">
-        <small>ยอดขายวันนี้</small>
-        <strong id="dashSalesToday">-</strong>
-      </div>
-
-      <div class="stat">
-        <small>ยอดขายเดือนนี้</small>
-        <strong id="dashSalesMonth">-</strong>
-      </div>
-
-      <div class="stat">
-        <small>รายจ่ายวันนี้</small>
-        <strong id="dashExpenseToday">-</strong>
-      </div>
-
-      <div class="stat">
-        <small>รายจ่ายเดือนนี้</small>
-        <strong id="dashExpenseMonth">-</strong>
-      </div>
-
-      <div class="stat">
-        <small>ซื้อวัตถุดิบเดือนนี้</small>
-        <strong id="dashPurchaseMonth">-</strong>
-      </div>
-
-      <div class="stat">
-        <small>ต้นทุนใช้ไปจากการตรวจนับ</small>
-        <strong id="dashStockCost">-</strong>
-      </div>
-
-      <div class="stat">
-        <small>Food cost %</small>
-        <strong id="dashFoodCost">-</strong>
-      </div>
-
-      <div class="stat">
-        <small>วัตถุดิบในทะเบียน</small>
-        <strong id="itemCount">-</strong>
-      </div>
-
-      <div class="stat">
-        <small>สถานะระบบ</small>
-        <strong id="systemStatus">กำลังโหลด</strong>
-      </div>
-
-      <div class="stat" id="stockTodayCard" style="margin-top:15px">
-        <h3 style="margin-top:0">สถานะตรวจนับสต็อกวันนี้</h3>
-
-        <strong id="dashStockStatus" style="font-size:22px">
-          กำลังโหลด...
-        </strong>
-
-        <p class="hint" id="dashStockProgress" style="margin-bottom:0">
-          กำลังตรวจสอบข้อมูล...
-        </p>
-      </div>
+    <div class="dashboard-tabs" role="tablist" aria-label="หมวดรายงาน">
+      <button type="button" class="dashboard-tab active" data-dashboard-tab="overview" aria-selected="true">ภาพรวม</button>
+      <button type="button" class="dashboard-tab" data-dashboard-tab="finance" aria-selected="false">การเงิน</button>
+      <button type="button" class="dashboard-tab" data-dashboard-tab="stock" aria-selected="false">สต๊อก</button>
     </div>
-
-    <div class="stat" id="lowStockCard" style="margin-top:15px">
-      <h3 style="margin-top:0">วัตถุดิบที่ต้องตรวจสอบ</h3>
-      <div id="dashLowStock">กำลังโหลด...</div>
+    <div class="dashboard-pane active" data-dashboard-pane="overview">
+      <div class="cards dashboard-cards">
+        <div class="stat wide profit" id="profitCard"><small>กำไรประมาณการ</small><strong id="dashProfit">-</strong><span class="dashboard-subhint">ยอดขาย − ต้นทุนใช้ไปจากการตรวจนับ − รายจ่ายอื่น</span></div>
+        <div class="stat"><small>ยอดขายเดือนนี้</small><strong id="dashSalesMonth">-</strong></div>
+        <div class="stat"><small>รายจ่ายรวมเดือนนี้</small><strong id="dashExpenseTotal">-</strong></div>
+        <div class="stat"><small>ซื้อวัตถุดิบเดือนนี้</small><strong id="dashPurchaseMonth">-</strong></div>
+        <div class="stat"><small>ต้นทุนวัตถุดิบใช้ไป</small><strong id="dashStockCost">-</strong></div>
+      </div>
+      <div class="stat dashboard-compare"><h3>เปรียบเทียบกับเดือนก่อน</h3><div id="dashboardCompare" class="dashboard-compare-list">กำลังคำนวณ...</div></div>
+      <div class="stat dashboard-today" id="dashboardTodayCard"><h3>สรุปวันนี้</h3><div class="cards"><div class="stat"><small>ยอดขายวันนี้</small><strong id="dashSalesToday">-</strong></div><div class="stat"><small>รายจ่ายวันนี้</small><strong id="dashExpenseToday">-</strong></div></div></div>
     </div>
-
+    <div class="dashboard-pane" data-dashboard-pane="finance" hidden>
+      <div class="cards"><div class="stat"><small>ยอดขาย</small><strong id="financeSales">-</strong></div><div class="stat"><small>รายจ่ายอื่น</small><strong id="financeExpense">-</strong></div><div class="stat"><small>ต้นทุนใช้ไป</small><strong id="financeCost">-</strong></div><div class="stat"><small>Food cost</small><strong id="dashFoodCost">-</strong></div></div>
+      <div class="stat dashboard-chart-card"><h3>ยอดขายและรายจ่ายรายวัน</h3><p class="hint">แสดงยอดรวมรายวันของเดือนที่เลือก</p><div id="dashboardChart" class="dashboard-chart" aria-label="กราฟยอดขายและรายจ่ายรายวัน"></div><div class="dashboard-legend"><span><i class="legend-sales"></i>ยอดขาย</span><span><i class="legend-expense"></i>รายจ่ายรวม</span></div></div>
+      <div class="stat"><h3>รายละเอียดการเงิน</h3><div id="dashboardFinanceDetails" class="dashboard-compare-list"></div></div>
+    </div>
+    <div class="dashboard-pane" data-dashboard-pane="stock" hidden>
+      <div class="cards"><div class="stat"><small>วัตถุดิบในทะเบียน</small><strong id="itemCount">-</strong></div><div class="stat"><small>สถานะตรวจนับวันนี้</small><strong id="dashStockStatus">-</strong></div></div>
+      <div class="stat" id="stockTodayCard"><h3>ความคืบหน้าการตรวจนับวันนี้</h3><p class="hint" id="dashStockProgress">กำลังตรวจสอบข้อมูล...</p></div>
+      <div class="stat"><h3>วัตถุดิบที่ต้องตรวจสอบ</h3><div id="dashLowStock">กำลังโหลด...</div></div>
+      <div class="stat"><h3>ข้อมูลการตรวจนับล่าสุด</h3><p class="hint" id="dashLastStockDate">กำลังโหลด...</p></div>
+    </div>
     <div id="dashboardMsg" class="message"></div>
-
-    <button
-      class="save"
-      id="refreshButton"
-      type="button"
-      style="margin-top:15px"
-      onclick="refreshDashboard()">
-      รีเฟรชข้อมูล
-    </button>
+    <button class="save" id="refreshButton" type="button" style="margin-top:15px" onclick="refreshDashboard()">รีเฟรชข้อมูล</button>
   </section>
 
 
@@ -5211,131 +5165,54 @@ function loadStockHistory() {
 
 
 // โหลดข้อมูลภาพรวม Dashboard ตามเดือนที่เลือก
-function loadDashboard() {
-  const picker = document.getElementById('dashboardMonthPicker');
-  const selected = picker.value;
-
-  if (!selected) {
-    return;
-  }
-
-  const [year, month] = selected.split('-').map(Number);
-
-  google.script.run
-    .withSuccessHandler(data => {
-      const monthLabel = new Date(data.year, data.monthNumber - 1, 1)
-        .toLocaleDateString('th-TH', {
-          month: 'long',
-          year: 'numeric'
-        });
-
-      document.getElementById('dashboardMonth').textContent =
-        'ข้อมูลประจำเดือน ' + monthLabel;
-
-      // แสดงหรือซ่อนข้อมูลเฉพาะเดือนปัจจุบัน
-      const currentOnlyIds = [
-        'stockTodayCard',
-        'lowStockCard'
-      ];
-
-      currentOnlyIds.forEach(id => {
-        document.getElementById(id).style.display =
-          data.isCurrentMonth ? '' : 'none';
-      });
-
-      document.getElementById('dashSalesToday').closest('.stat').style.display =
-        data.isCurrentMonth ? '' : 'none';
-
-      document.getElementById('dashExpenseToday').closest('.stat').style.display =
-        data.isCurrentMonth ? '' : 'none';
-
-      document.getElementById('itemCount').closest('.stat').style.display =
-        data.isCurrentMonth ? '' : 'none';
-
-      // ข้อมูลรายเดือน
-      document.getElementById('dashSalesMonth').textContent = money(data.salesMonth);
-      document.getElementById('dashExpenseMonth').textContent = money(data.expenseMonth);
-      document.getElementById('dashPurchaseMonth').textContent = money(data.purchaseMonth);
-      document.getElementById('dashStockCost').textContent = money(data.stockCostMonth);
-
-      document.getElementById('dashFoodCost').textContent =
-        data.foodCostPct === null || data.foodCostPct === undefined
-          ? '-'
-          : Number(data.foodCostPct).toFixed(2) + ' %';
-
-      // ข้อมูลเฉพาะเดือนปัจจุบัน
-      if (data.isCurrentMonth) {
-        document.getElementById('dashSalesToday').textContent =
-          money(data.salesToday);
-
-        document.getElementById('dashExpenseToday').textContent =
-          money(data.expenseToday);
-
-        document.getElementById('itemCount').textContent =
-          data.itemCount + ' รายการ';
-
-        document.getElementById('dashStockStatus').textContent =
-          data.stockStatus;
-
-        document.getElementById('dashStockProgress').textContent =
-          'ตรวจนับแล้ว ' + data.stockCountToday +
-          ' จาก ' + data.stockTotal + ' รายการ';
-      }
-
-      // กำไรโดยประมาณ
-      const profitCard = document.getElementById('profitCard');
-      const profitValue = Number(data.grossProfit);
-
-      if (
-        data.grossProfit !== null &&
-        data.grossProfit !== undefined &&
-        Number.isFinite(profitValue)
-      ) {
-        document.getElementById('dashProfit').textContent =
-          money(profitValue);
-
-        profitCard.classList.remove('pos', 'neg');
-        profitCard.classList.add(profitValue >= 0 ? 'pos' : 'neg');
-      } else {
-        document.getElementById('dashProfit').textContent = '-';
-        profitCard.classList.remove('pos', 'neg');
-      }
-
-      // รายการวัตถุดิบที่ต้องตรวจสอบ
-      const lowStock = document.getElementById('dashLowStock');
-      lowStock.innerHTML = '';
-
-      if (!data.lowStock || data.lowStock.length === 0) {
-        lowStock.textContent = 'ยังไม่มีวัตถุดิบที่ต้องตรวจสอบ';
-      } else {
-        data.lowStock.forEach(item => {
-          const div = document.createElement('div');
-          div.className = 'item';
-
-          const name = document.createElement('strong');
-          name.textContent = item.name;
-
-          const detail = document.createElement('span');
-          detail.textContent =
-            'เหลือ ' + item.remaining + ' ' + item.unit +
-            ' (ขั้นต่ำ ' + item.minimum + ' ' + item.unit + ')';
-
-          div.appendChild(name);
-          div.appendChild(detail);
-          lowStock.appendChild(div);
-        });
-      }
-    })
-    .withFailureHandler(error => {
-      const message = document.getElementById('dashboardMsg');
-      message.className = 'message error';
-      message.textContent =
-        'โหลด Dashboard ไม่สำเร็จ: ' +
-        (error.message || String(error));
-    })
-    .getDashboardData(year, month);
+function dashboardFormatChange(current, previous) {
+  if (!Number.isFinite(Number(previous)) || Number(previous) === 0) return current === 0 ? 'ไม่เปลี่ยนแปลง' : 'ไม่มีฐานเปรียบเทียบ';
+  const pct = ((Number(current) - Number(previous)) / Math.abs(Number(previous))) * 100;
+  return (pct > 0 ? 'เพิ่มขึ้น ' : pct < 0 ? 'ลดลง ' : 'ไม่เปลี่ยนแปลง ') + Math.abs(pct).toFixed(1) + '%';
 }
-
+function renderDashboardComparison(data) {
+  const rows=[['ยอดขาย',data.salesMonth,data.previousSalesMonth,true],['รายจ่ายรวม',data.expenseTotalMonth,data.previousExpenseTotalMonth,false],['กำไรประมาณการ',data.grossProfit,data.previousGrossProfit,true]];
+  const host=document.getElementById('dashboardCompare');host.textContent='';
+  rows.forEach(row=>{const line=document.createElement('div');line.className='dashboard-compare-row';const label=document.createElement('span');label.textContent=row[0];const value=document.createElement('div');value.className='dashboard-compare-value';value.textContent=money(row[1]);const change=document.createElement('span');const prev=Number(row[2]);const pct=prev===0?null:(Number(row[1])-prev)/Math.abs(prev);change.className='dashboard-change '+(pct===null||pct===0?'neutral':((pct>0)===row[3]?'up':'down'));change.textContent=dashboardFormatChange(Number(row[1]),prev)+' เทียบเดือนก่อน';value.appendChild(change);line.appendChild(label);line.appendChild(value);host.appendChild(line);});
+}
+function renderDashboardChart(days) {
+  const host=document.getElementById('dashboardChart');host.textContent='';
+  const maxValue=Math.max(1,...(days||[]).flatMap(d=>[Number(d.sales)||0,Number(d.expense)||0]));
+  (days||[]).forEach(day=>{const group=document.createElement('div');group.className='dashboard-chart-day';const bars=document.createElement('div');bars.className='dashboard-chart-bars';[['sales',day.sales],['expense',day.expense]].forEach(pair=>{const bar=document.createElement('div');bar.className='dashboard-chart-bar '+pair[0];bar.style.height=Math.max(1,((Number(pair[1])||0)/maxValue)*100)+'%';bar.title=(pair[0]==='sales'?'ยอดขาย ':'รายจ่ายรวม ')+money(pair[1]);bars.appendChild(bar);});const label=document.createElement('small');label.textContent=day.day;group.appendChild(bars);group.appendChild(label);host.appendChild(group);});
+}
+function setDashboardTab(tab) {
+  document.querySelectorAll('[data-dashboard-tab]').forEach(button=>{const active=button.dataset.dashboardTab===tab;button.classList.toggle('active',active);button.setAttribute('aria-selected',String(active));});
+  document.querySelectorAll('[data-dashboard-pane]').forEach(pane=>{const active=pane.dataset.dashboardPane===tab;pane.classList.toggle('active',active);pane.hidden=!active;});
+}
+function loadDashboard() {
+  const picker=document.getElementById('dashboardMonthPicker');if(!picker||!picker.value)return;
+  const [year,month]=picker.value.split('-').map(Number);const message=document.getElementById('dashboardMsg');message.className='message';message.textContent='';
+  google.script.run.withSuccessHandler(data=>{
+    const monthLabel=new Date(data.year,data.monthNumber-1,1).toLocaleDateString('th-TH',{month:'long',year:'numeric'});
+    document.getElementById('dashboardMonth').textContent='ข้อมูลประจำเดือน '+monthLabel;
+    document.getElementById('dashSalesMonth').textContent=money(data.salesMonth);
+    document.getElementById('dashExpenseTotal').textContent=money(data.expenseTotalMonth);
+    document.getElementById('dashPurchaseMonth').textContent=money(data.purchaseMonth);
+    document.getElementById('dashStockCost').textContent=money(data.stockCostMonth);
+    document.getElementById('financeSales').textContent=money(data.salesMonth);
+    document.getElementById('financeExpense').textContent=money(data.expenseMonth);
+    document.getElementById('financeCost').textContent=money(data.stockCostMonth);
+    document.getElementById('dashFoodCost').textContent=data.foodCostPct==null?'-':Number(data.foodCostPct).toFixed(2)+' %';
+    const profitCard=document.getElementById('profitCard');const profitValue=Number(data.grossProfit);
+    document.getElementById('dashProfit').textContent=money(profitValue);profitCard.classList.remove('pos','neg');profitCard.classList.add(profitValue>=0?'pos':'neg');
+    document.getElementById('dashboardFinanceDetails').textContent='ยอดขาย '+money(data.salesMonth)+' · ซื้อวัตถุดิบ '+money(data.purchaseMonth)+' · ต้นทุนใช้ไป '+money(data.stockCostMonth)+' · รายจ่ายอื่น '+money(data.expenseMonth);
+    renderDashboardComparison(data);renderDashboardChart(data.dailyTrend||[]);
+    document.getElementById('dashboardTodayCard').hidden=!data.isCurrentMonth;
+    if(data.isCurrentMonth){document.getElementById('dashSalesToday').textContent=money(data.salesToday);document.getElementById('dashExpenseToday').textContent=money(data.expenseToday);}
+    document.getElementById('itemCount').textContent=data.itemCount==null?'-':data.itemCount+' รายการ';
+    document.getElementById('dashStockStatus').textContent=data.stockStatus||'ยังไม่ตรวจนับ';
+    document.getElementById('dashStockProgress').textContent=data.stockCountToday==null?'ข้อมูลตรวจนับวันนี้จะแสดงเมื่อเลือกเดือนปัจจุบัน':'ตรวจนับแล้ว '+data.stockCountToday+' จาก '+data.stockTotal+' รายการ';
+    document.getElementById('dashLastStockDate').textContent=data.lastStockDate?'บันทึกการตรวจนับล่าสุด: '+data.lastStockDate:'ยังไม่มีประวัติการตรวจนับ';
+    const lowStock=document.getElementById('dashLowStock');lowStock.textContent='';
+    if(!data.lowStock||!data.lowStock.length)lowStock.textContent='ยังไม่มีวัตถุดิบที่ต้องตรวจสอบ';
+    else data.lowStock.forEach(item=>{const div=document.createElement('div');div.className='item';const name=document.createElement('strong');name.textContent=item.name;const detail=document.createElement('span');detail.textContent='เหลือ '+item.remaining+' '+item.unit+' (ขั้นต่ำ '+item.minimum+' '+item.unit+')';div.appendChild(name);div.appendChild(detail);lowStock.appendChild(div);});
+  }).withFailureHandler(error=>{message.className='message error';message.textContent='โหลด Dashboard ไม่สำเร็จ: '+(error.message||String(error));}).getDashboardData(year,month);
+}
 
 // ปุ่มรีเฟรช
 function refreshDashboard() {
@@ -5580,6 +5457,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // โหลดข้อมูลใหม่เมื่อเลือกเดือนอื่น
   dashboardPicker.addEventListener('change', loadDashboard);
+
+  document.querySelectorAll('[data-dashboard-tab]').forEach(button => {
+    button.addEventListener('click', () => setDashboardTab(button.dataset.dashboardTab));
+  });
 
 });
 </script>
