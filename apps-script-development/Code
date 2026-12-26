@@ -2513,8 +2513,8 @@ function saveCategory(data) {
 
     // ตรวจสอบชื่อหมวดหมู่ซ้ำ
     const duplicate = rows.some(row =>
-      String(row[1] || '').trim().toLowerCase() ===
-      name.toLowerCase()
+      String(row[1] || '').trim().toLowerCase() === name.toLowerCase() &&
+      String(row[2] || '').trim().toLowerCase() === 'active'
     );
 
     if (duplicate) {
@@ -2567,6 +2567,65 @@ function saveCategory(data) {
 
     return 'เพิ่มหมวดหมู่สำเร็จ (' + code + ')';
 
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+
+function deleteCategory(code) {
+  const targetCode = String(code || '').trim();
+  if (!targetCode) throw new Error('ไม่พบรหัสหมวดหมู่');
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const categorySheet = checkHeaders('categories', [
+      'รหัสหมวดหมู่', 'ชื่อหมวดหมู่', 'สถานะ', 'หมายเหตุ'
+    ]);
+    const startRow = CONFIG.DATA_START_ROW;
+    const last = categorySheet.getLastRow();
+    if (last < startRow) throw new Error('ไม่พบหมวดหมู่นี้');
+
+    const categoryRows = categorySheet.getRange(
+      startRow, 1, last - startRow + 1, 4
+    ).getValues();
+    const index = categoryRows.findIndex(row =>
+      String(row[0] || '').trim() === targetCode
+    );
+    if (index < 0) throw new Error('ไม่พบหมวดหมู่นี้');
+
+    const categoryName = String(categoryRows[index][1] || '').trim();
+    if (String(categoryRows[index][2] || '').trim().toLowerCase() !== 'active') {
+      throw new Error('หมวดหมู่นี้ถูกปิดใช้งานแล้ว');
+    }
+
+    // ห้ามปิดใช้งานหมวดที่ยังผูกกับวัตถุดิบ เพื่อไม่ให้ข้อมูลทะเบียนขาดความสัมพันธ์
+    const inventorySheet = checkHeaders('inventory', [
+      'รหัส', 'ชื่อวัตถุดิบ', 'หน่วยหลัก',
+      'ต้นทุนอ้างอิง/หน่วย (บาท)', 'ขั้นต่ำแจ้งเตือน', 'หมายเหตุ', 'หมวดหมู่'
+    ]);
+    const inventoryLast = inventorySheet.getLastRow();
+    if (inventoryLast >= startRow) {
+      const inventoryRows = inventorySheet.getRange(
+        startRow, 1, inventoryLast - startRow + 1, 7
+      ).getValues();
+      const linkedItems = inventoryRows.filter(row =>
+        String(row[0] || '').trim() &&
+        String(row[6] || '').trim() === categoryName
+      );
+      if (linkedItems.length) {
+        throw new Error(
+          'ยังปิดใช้งานไม่ได้ เนื่องจากมีวัตถุดิบ ' +
+          linkedItems.length + ' รายการใช้หมวดหมู่นี้อยู่ กรุณาเปลี่ยนหมวดหมู่ของวัตถุดิบก่อน'
+        );
+      }
+    }
+
+    // Soft delete: เก็บรหัสและชื่อเดิมไว้ แต่เปลี่ยนสถานะ ไม่ลบแถวข้อมูลจริง
+    categorySheet.getRange(startRow + index, 3).setValue('Inactive');
+    SpreadsheetApp.flush();
+    return 'ปิดใช้งานหมวดหมู่ “' + categoryName + '” แล้ว';
   } finally {
     lock.releaseLock();
   }
